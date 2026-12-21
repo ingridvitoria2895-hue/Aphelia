@@ -789,6 +789,51 @@
       text-align: center;
     }
     .empty-msg { text-align: center; padding: 22px 12px; color: var(--text-muted); font-size: 0.85rem; }
+    .pill-tabs.four-tabs .pill-tab { font-size: 0.72rem; padding: 8px 4px; }
+    .form-sec-title {
+      font-family: var(--font-serif);
+      font-size: 1.24rem;
+      font-weight: 700;
+      color: var(--burgundy);
+      margin: 18px 0 6px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid rgba(77, 14, 28, 0.14);
+    }
+    .form-sec-sub {
+      font-size: 0.79rem;
+      font-weight: 700;
+      color: var(--burgundy);
+      margin: 12px 0 4px;
+    }
+    .terms-box {
+      background: #fff;
+      border: 1px solid rgba(77, 14, 28, 0.14);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 0.78rem;
+      line-height: 1.48;
+      color: var(--text-dark);
+      margin: 6px 0 8px;
+    }
+    .follow-card {
+      background: var(--card-light);
+      border: 1px solid rgba(77, 14, 28, 0.12);
+      border-radius: 16px;
+      padding: 13px;
+      margin-bottom: 10px;
+      font-size: 0.8rem;
+      line-height: 1.48;
+      color: var(--text-dark);
+    }
+    .follow-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .follow-line { margin-top: 3px; }
+    .follow-line strong { color: var(--burgundy); }
   </style>
 </head>
 <body>
@@ -1066,13 +1111,12 @@
         </div>
       </div>
       <div class="light-sheet">
-        <div class="pill-tabs light">
+                <div class="pill-tabs light four-tabs">
           <button id="cd-tab-dados" class="pill-tab active" onclick="switchClientDetailTab('dados')">Dados</button>
           <button id="cd-tab-anamnese" class="pill-tab" onclick="switchClientDetailTab('anamnese')">Anamnese</button>
+          <button id="cd-tab-acomp" class="pill-tab" onclick="switchClientDetailTab('acomp')">Acomp.</button>
           <button id="cd-tab-hist" class="pill-tab" onclick="switchClientDetailTab('hist')">Histórico</button>
-        </div>
-        <div id="cd-body"></div>
-      </div>
+                </div>
     </section>
 
     <!-- 9. PROFISSIONAL: ESTOQUE -->
@@ -1245,9 +1289,41 @@
     const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
     const PAY_METHODS = ['Pix', 'Dinheiro', 'Cartão de débito', 'Cartão de crédito'];
     const INV_CATEGORIES = ['Géis & Bases', 'Fibra & Moldes', 'Preparadores', 'Descartáveis', 'Decoração', 'Outros'];
-    const ANAM_HEALTH_OPTS = ['Diabetes', 'Problemas circulatórios', 'Gestante ou lactante', 'Alteração na tireoide', 'Uso de anticoagulante / Roacutan'];
-    const ANAM_NAIL_OPTS = ['Frágeis ou quebradiças', 'Descamando', 'Roídas (onicofagia)', 'Oleosas', 'Micose ou alterações', 'Sensibilidade ou dor'];
-
+        const ANAM_ALLERGY_OPTS = [
+      'Esmalte comum ou em gel',
+      'Acrílico, monômero ou resina',
+      'Acetona ou removedores',
+      'Látex ou luvas',
+      'Formol ou endurecedores de unha',
+      'Cosméticos, cremes ou óleos',
+      'Nenhuma alergia conhecida'
+    ];
+    const ANAM_HEALTH_OPTS = [
+      'Diabetes',
+      'Problemas circulatórios',
+      'Baixa imunidade ou tratamento imunossupressor',
+      'Psoríase, dermatite ou eczema nas mãos ou nos pés',
+      'Micose ou fungo',
+      'Problemas de coagulação',
+      'Gestante ou lactante',
+      'Nenhuma condição que eu queira informar'
+    ];
+    const ANAM_NAIL_OPTS = [
+      'Unhas e pele saudáveis',
+      'Suspeita de fungo ou micose',
+      'Unha encravada',
+      'Ferimento, corte ou inflamação',
+      'Unha fina, frágil ou quebradiça',
+      'Manchas, descolamento ou outra alteração',
+      'Atendimento não realizado ou adiado, com orientação de procurar avaliação médica'
+    ];
+    const ANAM_PEDI_OPTS = [
+      'Calosidades ou calos',
+      'Rachaduras ou fissuras nos calcanhares',
+      'Pele muito ressecada ou descamando',
+      'Verrugas ou lesões na planta do pé',
+      'Inchaço, vermelhidão ou perda de sensibilidade'
+    ];
     const SERVICES = [
       { id: 'manicure', name: 'Manicure', desc: 'Cutilagem e esmaltação', price: 60, priceLabel: 'R$ 60,00' },
       { id: 'esmalte-gel', name: 'Esmaltação em gel', desc: 'Brilho e durabilidade', price: 90, priceLabel: 'R$ 90,00' },
@@ -1304,11 +1380,38 @@
       return d;
     }
 
-    function emptyAnamnesis() {
+        function emptyAnamnesis() {
       return {
-        filled: false, updatedAt: '', allergies: '', hypoallergenic: false,
-        health: [], nails: [], shape: 'Amendoada', length: 'Médio',
-        stylePref: '', handUse: '', photoConsent: 'Sim', notes: ''
+        filled: false,
+        updatedAt: '',
+        visitDate: isoOffset(0),
+        allergyItems: [],
+        allergies: '',
+        hypoallergenic: false,
+        health: [],
+        healthOther: '',
+        medContinuous: 'Não',
+        medContinuousWhich: '',
+        medAnticoag: 'Não',
+        prevReaction: 'Não',
+        prevReactionWhich: '',
+        nails: [],
+        nailEvalNotes: '',
+        pedicureItems: [],
+        pedicureNotes: '',
+        bitesNails: 'Não',
+        handUse: '',
+        shoeType: '',
+        shape: 'Amendoada',
+        length: 'Médio',
+        stylePref: '',
+        termsAccepted: false,
+        lgpdAccepted: false,
+        photoConsent: 'Não',
+        consentPlaceDate: '',
+        clientSignature: '',
+        proSignature: '',
+        notes: ''
       };
     }
 
@@ -2382,6 +2485,231 @@
 
       document.getElementById('cd-tab-dados').classList.toggle('active', clientDetailTab === 'dados');
       document.getElementById('cd-tab-anamnese').classList.toggle('active', clientDetailTab === 'anamnese');
+      document.getElementById('cd-tab-acomp').classList.toggle('active', clientDetailTab === 'acomp');
+      document.getElementById('cd-tab-hist').classList.toggle('active', clientDetailTab === 'hist');
+
+      const body = document.getElementById('cd-body');
+      if (clientDetailTab === 'dados') {
+        body.innerHTML = `
+          <label class="field-label">Nome completo</label>
+          <input id="cd-in-name" class="field" value="${esc(c.name)}">
+          <div class="form-row">
+            <div><label class="field-label">WhatsApp</label><input id="cd-in-phone" class="field" type="tel" value="${esc(c.phone || '')}" placeholder="(21) 99999-9999"></div>
+            <div><label class="field-label">Instagram</label><input id="cd-in-ig" class="field" value="${esc(c.instagram || '')}" placeholder="@cliente"></div>
+          </div>
+          <div class="form-row">
+            <div><label class="field-label">Data de nascimento</label><input id="cd-in-bday" class="field" type="date" value="${esc(c.birthday || '')}"></div>
+            <div><label class="field-label">Pontos fidelidade</label><input id="cd-in-pts" class="field" type="number" value="${Number(c.points || 0)}"></div>
+          </div>
+          <label class="field-label">Como conheceu a Aphelia?</label>
+          <input id="cd-in-orig" class="field" value="${esc(c.origin || '')}" placeholder="Instagram, indicação, WhatsApp...">
+          <label class="field-label">Observações gerais / preferências</label>
+          <textarea id="cd-in-notes" class="field" placeholder="Horários preferidos, café/chá, formato favorito...">${esc(c.notes || '')}</textarea>
+          <button class="btn btn-primary" style="margin-top:14px;" onclick="saveClientData()">Salvar ficha</button>
+          <button class="btn btn-danger btn-sm" style="margin-top:10px;" onclick="deleteClient()">Excluir cliente</button>
+        `;
+      } else if (clientDetailTab === 'anamnese') {
+        const an = Object.assign(emptyAnamnesis(), c.anamnesis || {});
+        const aChecks = ANAM_ALLERGY_OPTS.map(opt => `
+          <label class="check-row"><input type="checkbox" data-anam-allergy value="${esc(opt)}" ${(an.allergyItems || []).includes(opt) ? 'checked' : ''}>${esc(opt)}</label>
+        `).join('');
+        const hChecks = ANAM_HEALTH_OPTS.map(opt => `
+          <label class="check-row"><input type="checkbox" data-anam-health value="${esc(opt)}" ${(an.health || []).includes(opt) ? 'checked' : ''}>${esc(opt)}</label>
+        `).join('');
+        const nChecks = ANAM_NAIL_OPTS.map(opt => `
+          <label class="check-row"><input type="checkbox" data-anam-nail value="${esc(opt)}" ${(an.nails || []).includes(opt) ? 'checked' : ''}>${esc(opt)}</label>
+        `).join('');
+        const pChecks = ANAM_PEDI_OPTS.map(opt => `
+          <label class="check-row"><input type="checkbox" data-anam-pedi value="${esc(opt)}" ${(an.pedicureItems || []).includes(opt) ? 'checked' : ''}>${esc(opt)}</label>
+        `).join('');
+
+        body.innerHTML = `
+          <div class="summary-box">
+            <strong>Status:</strong> ${an.filled ? `Preenchida em ${fmtDateSlash(an.updatedAt)}` : 'Ainda não preenchida'}<br>
+            <span style="font-size:0.75rem; color:var(--text-muted);">Identificação completa (nome, nascimento, telefone, Instagram e origem) fica na aba <strong>Dados</strong>.</span>
+          </div>
+
+          <label class="field-label">Data do atendimento</label>
+          <input id="an-visit-date" class="field" type="date" value="${esc(an.visitDate || isoOffset(0))}">
+
+          <div class="form-sec-title">Alergias</div>
+          <p style="font-size:0.76rem; color:var(--text-muted); margin-bottom:4px;">Tem alergia ou já teve reação a algum destes itens?</p>
+          <div class="check-grid">${aChecks}</div>
+          <label class="field-label">Outras alergias (ou detalhes)</label>
+          <input id="an-allergies" class="field" value="${esc(an.allergies || '')}" placeholder="Ex: metais, esmaltes específicos...">
+          <label class="check-row"><input id="an-hypo" type="checkbox" ${an.hypoallergenic ? 'checked' : ''}>Necessita linha hipoalergênica</label>
+
+          <div class="form-sec-title">Condições de saúde</div>
+          <p style="font-size:0.76rem; color:var(--text-muted); margin-bottom:4px;">Marque o que se aplica hoje ou já se aplicou.</p>
+          <div class="check-grid">${hChecks}</div>
+          <label class="field-label">Outras condições</label>
+          <input id="an-health-other" class="field" value="${esc(an.healthOther || '')}" placeholder="Descreva se houver">
+
+          <div class="form-sec-title">Medicamentos e reações anteriores</div>
+          <label class="field-label">Usa algum medicamento de uso contínuo?</label>
+          <select id="an-med-cont" class="field" onchange="document.getElementById('an-med-cont-wrap').classList.toggle('hidden', this.value !== 'Sim')">
+            <option value="Não" ${an.medContinuous !== 'Sim' ? 'selected' : ''}>Não</option>
+            <option value="Sim" ${an.medContinuous === 'Sim' ? 'selected' : ''}>Sim</option>
+          </select>
+          <div id="an-med-cont-wrap" class="${an.medContinuous === 'Sim' ? '' : 'hidden'}">
+            <label class="field-label">Qual medicamento?</label>
+            <input id="an-med-cont-which" class="field" value="${esc(an.medContinuousWhich || '')}" placeholder="Informe o nome">
+          </div>
+
+          <label class="field-label">Usa anticoagulante ou imunossupressor?</label>
+          <select id="an-med-anti" class="field">
+            <option value="Não" ${an.medAnticoag !== 'Sim' ? 'selected' : ''}>Não</option>
+            <option value="Sim" ${an.medAnticoag === 'Sim' ? 'selected' : ''}>Sim</option>
+          </select>
+
+          <label class="field-label">Já teve reação em atendimentos anteriores (alergia, descolamento, sensibilidade, ardência)?</label>
+          <select id="an-prev-react" class="field" onchange="document.getElementById('an-prev-react-wrap').classList.toggle('hidden', this.value !== 'Sim')">
+            <option value="Não" ${an.prevReaction !== 'Sim' ? 'selected' : ''}>Não</option>
+            <option value="Sim" ${an.prevReaction === 'Sim' ? 'selected' : ''}>Sim</option>
+          </select>
+          <div id="an-prev-react-wrap" class="${an.prevReaction === 'Sim' ? '' : 'hidden'}">
+            <label class="field-label">Qual reação?</label>
+            <input id="an-prev-react-which" class="field" value="${esc(an.prevReactionWhich || '')}" placeholder="Descreva a reação anterior">
+          </div>
+
+          <div class="form-sec-title">Avaliação das unhas, mãos e pés</div>
+          <p style="font-size:0.76rem; color:var(--text-muted); margin-bottom:4px;">Preenchida pela profissional antes de iniciar o procedimento.</p>
+          <div class="check-grid">${nChecks}</div>
+          <label class="field-label">Observações da profissional</label>
+          <textarea id="an-nail-eval-notes" class="field" placeholder="Detalhes da lâmina ungueal, pele, cutículas...">${esc(an.nailEvalNotes || '')}</textarea>
+
+          <div class="form-sec-sub">Complemento para pedicure</div>
+          <div class="check-grid">${pChecks}</div>
+          <label class="field-label">Observações dos pés</label>
+          <textarea id="an-pedi-notes" class="field" placeholder="Detalhes observados nos pés...">${esc(an.pedicureNotes || '')}</textarea>
+
+          <div class="form-sec-title">Hábitos e preferências</div>
+          <label class="field-label">Roe unha ou tira cutícula?</label>
+          <select id="an-bites" class="field">
+            <option value="Não" ${an.bitesNails !== 'Sim' ? 'selected' : ''}>Não</option>
+            <option value="Sim" ${an.bitesNails === 'Sim' ? 'selected' : ''}>Sim</option>
+          </select>
+          <label class="field-label">Profissão ou rotina com muito contato com água ou produtos químicos</label>
+          <input id="an-hand" class="field" value="${esc(an.handUse || '')}" placeholder="Ex: limpeza, escritório, saúde...">
+          <label class="field-label">Tipo de calçado mais usado</label>
+          <input id="an-shoe" class="field" value="${esc(an.shoeType || '')}" placeholder="Ex: tênis fechado, sandália, salto...">
+
+          <div class="form-row" style="margin-top:4px;">
+            <div>
+              <label class="field-label">Formato preferido</label>
+              <select id="an-shape" class="field">
+                ${['Amendoada', 'Quadrada', 'Bailarina', 'Stiletto', 'Redonda', 'Oval'].map(sh => `<option value="${sh}" ${an.shape === sh ? 'selected' : ''}>${sh}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Comprimento</label>
+              <select id="an-len" class="field">
+                ${['Curto', 'Médio', 'Longo', 'Natural'].map(ln => `<option value="${ln}" ${an.length === ln ? 'selected' : ''}>${ln}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <label class="field-label">Estilo / cores que mais gosta</label>
+          <input id="an-style" class="field" value="${esc(an.stylePref || '')}" placeholder="Nude, francesinha, nail art...">
+
+          <div class="form-sec-title">Termo de ciência e consentimento</div>
+          <div class="terms-box">
+            Declaro que as informações acima são verdadeiras e completas, e que fui orientada a avisar a profissional sobre qualquer mudança no meu estado de saúde. Autorizo o procedimento de nail design e declaro ter recebido as orientações de cuidados antes e depois do atendimento.<br><br>
+            <strong>LGPD:</strong> autorizo o uso e o armazenamento dos meus dados pessoais e de saúde apenas para atendimento e acompanhamento, com guarda segura e sem compartilhamento com terceiros, podendo solicitar correção ou exclusão a qualquer momento.
+          </div>
+          <label class="check-row"><input id="an-terms-ok" type="checkbox" ${an.termsAccepted ? 'checked' : ''}>Li e concordo com o termo de ciência e autorização do procedimento</label>
+          <label class="check-row"><input id="an-lgpd-ok" type="checkbox" ${an.lgpdAccepted ? 'checked' : ''}>Autorizo o uso dos dados conforme LGPD</label>
+          <label class="check-row"><input id="an-photo-ok" type="checkbox" ${an.photoConsent === 'Sim' ? 'checked' : ''}>Autorizo o uso de fotos do atendimento em redes sociais (opcional)</label>
+
+          <label class="field-label">Local e data</label>
+          <input id="an-place-date" class="field" value="${esc(an.consentPlaceDate || '')}" placeholder="Ex: Itaboraí, ${fmtDateSlash(isoOffset(0))}">
+          <div class="form-row">
+            <div>
+              <label class="field-label">Assinatura da cliente</label>
+              <input id="an-sig-cli" class="field" value="${esc(an.clientSignature || '')}" placeholder="Nome completo">
+            </div>
+            <div>
+              <label class="field-label">Assinatura da profissional</label>
+              <input id="an-sig-pro" class="field" value="${esc(an.proSignature || '')}" placeholder="Ingrid Machado">
+            </div>
+          </div>
+
+          <label class="field-label">Observações gerais / restrições técnicas</label>
+          <textarea id="an-notes" class="field">${esc(an.notes || '')}</textarea>
+          <button class="btn btn-primary" style="margin-top:14px;" onclick="saveClientAnamnesis()">Salvar ficha de anamnese</button>
+        `;
+      } else if (clientDetailTab === 'acomp') {
+        if (!Array.isArray(c.followUps)) c.followUps = [];
+        if (typeof c.followUpNotes !== 'string') c.followUpNotes = '';
+        const an = c.anamnesis || {};
+        const sorted = [...c.followUps].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+        body.innerHTML = `
+          <div class="summary-box">
+            <strong>${esc(c.name)}</strong>${c.phone ? ` • ${esc(c.phone)}` : ''}<br>
+            <strong>Anamnese preenchida em:</strong> ${an.filled && an.updatedAt ? fmtDateSlash(an.updatedAt) : 'Ainda não preenchida'}
+          </div>
+          <button class="btn btn-primary" style="margin-bottom:14px;" onclick="openFollowUpModal()">+ Novo registro de atendimento</button>
+
+          ${sorted.length ? sorted.map(f => {
+            const hc = (f.healthChange || '').trim();
+            const hasHealthAlert = hc && !['nenhuma', 'nenhum', 'nao', '-'].includes(norm(hc));
+            const fotos = [];
+            if (f.photoBefore) fotos.push('Antes');
+            if (f.photoAfter) fotos.push('Depois');
+            return `
+              <div class="follow-card">
+                <div class="follow-head">
+                  <div>
+                    <strong style="font-size:0.92rem; color:var(--burgundy);">${fmtDateSlash(f.date)}${f.procedure ? ` — ${esc(f.procedure)}` : ''}</strong>
+                    <div class="badge-row">
+                      ${hasHealthAlert ? '<span class="badge warn">Mudança de saúde</span>' : '<span class="badge ok">Saúde s/ alteração</span>'}
+                      ${f.satisfaction ? `<span class="badge neutral">★ ${esc(f.satisfaction)}/5</span>` : ''}
+                      ${f.nextMaintenance ? `<span class="badge info">Manut.: ${fmtDateSlash(f.nextMaintenance)}</span>` : ''}
+                    </div>
+                  </div>
+                  <button class="btn btn-soft btn-sm" style="width:auto;" onclick="openFollowUpModal('${esc(f.id)}')">Editar</button>
+                </div>
+                <div class="follow-line"><strong>Mudança de saúde:</strong> ${esc(hc || 'Nenhuma')}</div>
+                ${f.products ? `<div class="follow-line"><strong>Produtos usados:</strong> ${esc(f.products)}</div>` : ''}
+                ${f.issues ? `<div class="follow-line"><strong>Intercorrências:</strong> ${esc(f.issues)}</div>` : ''}
+                ${f.guidance ? `<div class="follow-line"><strong>Orientações passadas:</strong> ${esc(f.guidance)}</div>` : ''}
+                ${f.clientSignature ? `<div class="follow-line"><strong>Assinatura da cliente:</strong> ${esc(f.clientSignature)}</div>` : ''}
+                ${(f.paymentInfo || f.preferences || fotos.length) ? `
+                  <div class="divider" style="margin:8px 0;"></div>
+                  ${f.paymentInfo ? `<div class="follow-line"><strong>Pagamento:</strong> ${esc(f.paymentInfo)}</div>` : ''}
+                  ${f.preferences ? `<div class="follow-line"><strong>Preferências:</strong> ${esc(f.preferences)}</div>` : ''}
+                  ${fotos.length ? `<div class="follow-line"><strong>Foto autorizada:</strong> ${esc(fotos.join(' e '))}</div>` : ''}
+                ` : ''}
+              </div>
+            `;
+          }).join('') : '<div class="empty-msg">Nenhum registro de acompanhamento ainda.</div>'}
+
+          <div class="form-sec-title">Observações gerais</div>
+          <textarea id="fu-general-notes" class="field" placeholder="Anotações gerais de acompanhamento da cliente...">${esc(c.followUpNotes)}</textarea>
+          <button class="btn btn-soft btn-sm" style="margin-top:8px;" onclick="saveFollowUpNotes()">Salvar observações gerais</button>
+        `;
+      } else {
+        const lastDone = appts.find(a => a.status === 'Concluído');
+        const canceledCount = appts.filter(a => a.status === 'Cancelado' || a.status === 'Recusado').length;
+        body.innerHTML = `
+          <div class="summary-box">
+            <strong>Última visita concluída:</strong> ${lastDone ? `${fmtDateSlash(lastDone.date)} (${esc(lastDone.service)})` : 'Nenhuma ainda'}<br>
+            <strong>Cancelamentos/recusas:</strong> ${canceledCount}
+          </div>
+          ${appts.length ? appts.map(a => `
+            <button class="row-btn" onclick="openApptModal('${esc(a.id)}')">
+              <div class="row-main">
+                <strong>${fmtDateSlash(a.date)} às ${esc(a.time)} — ${esc(a.service)}</strong>
+                <span>${fmtBRL(a.price)}${a.paymentMethod ? ` • Pago via ${esc(a.paymentMethod)}` : ''}</span>
+                <div class="badge-row">${statusBadge(a.status)} ${depositBadge(a)}</div>
+              </div>
+              <span class="item-arrow">›</span>
+            </button>
+          `).join('') : '<div class="empty-msg">Nenhum agendamento registrado para esta cliente.</div>'}
+        `;
+      }
+    }
+      document.getElementById('cd-tab-anamnese').classList.toggle('active', clientDetailTab === 'anamnese');
       document.getElementById('cd-tab-hist').classList.toggle('active', clientDetailTab === 'hist');
 
       const body = document.getElementById('cd-body');
@@ -2442,41 +2770,6 @@
             </div>
           </div>
 
-          <label class="field-label">Estilo / cores que mais gosta</label>
-          <input id="an-style" class="field" value="${esc(an.stylePref || '')}" placeholder="Nude, francesinha, nail art...">
-          <label class="field-label">Uso das mãos no dia a dia</label>
-          <input id="an-hand" class="field" value="${esc(an.handUse || '')}" placeholder="Água frequente, produtos químicos, escritório...">
-          <label class="field-label">Autoriza fotos das unhas para portfólio?</label>
-          <select id="an-photo" class="field">
-            <option value="Sim" ${an.photoConsent !== 'Não' ? 'selected' : ''}>Sim</option>
-            <option value="Não" ${an.photoConsent === 'Não' ? 'selected' : ''}>Não</option>
-          </select>
-          <label class="field-label">Observações / restrições técnicas</label>
-          <textarea id="an-notes" class="field">${esc(an.notes || '')}</textarea>
-          <button class="btn btn-primary" style="margin-top:14px;" onclick="saveClientAnamnesis()">Salvar ficha de anamnese</button>
-        `;
-      } else {
-        const lastDone = appts.find(a => a.status === 'Concluído');
-        const canceledCount = appts.filter(a => a.status === 'Cancelado' || a.status === 'Recusado').length;
-        body.innerHTML = `
-          <div class="summary-box">
-            <strong>Última visita concluída:</strong> ${lastDone ? `${fmtDateSlash(lastDone.date)} (${esc(lastDone.service)})` : 'Nenhuma ainda'}<br>
-            <strong>Cancelamentos/recusas:</strong> ${canceledCount}
-          </div>
-          ${appts.length ? appts.map(a => `
-            <button class="row-btn" onclick="openApptModal('${esc(a.id)}')">
-              <div class="row-main">
-                <strong>${fmtDateSlash(a.date)} às ${esc(a.time)} — ${esc(a.service)}</strong>
-                <span>${fmtBRL(a.price)}${a.paymentMethod ? ` • Pago via ${esc(a.paymentMethod)}` : ''}</span>
-                <div class="badge-row">${statusBadge(a.status)} ${depositBadge(a)}</div>
-              </div>
-              <span class="item-arrow">›</span>
-            </button>
-          `).join('') : '<div class="empty-msg">Nenhum agendamento registrado para esta cliente.</div>'}
-        `;
-      }
-    }
-
     function saveClientData() {
       const c = getClientById(selectedClientId);
       if (!c) return;
@@ -2505,27 +2798,153 @@
     function saveClientAnamnesis() {
       const c = getClientById(selectedClientId);
       if (!c) return;
+      const allergyItems = Array.from(document.querySelectorAll('[data-anam-allergy]:checked')).map(el => el.value);
       const health = Array.from(document.querySelectorAll('[data-anam-health]:checked')).map(el => el.value);
       const nails = Array.from(document.querySelectorAll('[data-anam-nail]:checked')).map(el => el.value);
+      const pedicureItems = Array.from(document.querySelectorAll('[data-anam-pedi]:checked')).map(el => el.value);
+      const medContinuous = document.getElementById('an-med-cont').value;
+      const prevReaction = document.getElementById('an-prev-react').value;
+
       c.anamnesis = {
         filled: true,
         updatedAt: isoOffset(0),
+        visitDate: document.getElementById('an-visit-date').value || isoOffset(0),
+        allergyItems,
         allergies: document.getElementById('an-allergies').value.trim(),
         hypoallergenic: document.getElementById('an-hypo').checked,
         health,
+        healthOther: document.getElementById('an-health-other').value.trim(),
+        medContinuous,
+        medContinuousWhich: medContinuous === 'Sim' ? document.getElementById('an-med-cont-which').value.trim() : '',
+        medAnticoag: document.getElementById('an-med-anti').value,
+        prevReaction,
+        prevReactionWhich: prevReaction === 'Sim' ? document.getElementById('an-prev-react-which').value.trim() : '',
         nails,
+        nailEvalNotes: document.getElementById('an-nail-eval-notes').value.trim(),
+        pedicureItems,
+        pedicureNotes: document.getElementById('an-pedi-notes').value.trim(),
+        bitesNails: document.getElementById('an-bites').value,
+        handUse: document.getElementById('an-hand').value.trim(),
+        shoeType: document.getElementById('an-shoe').value.trim(),
         shape: document.getElementById('an-shape').value,
         length: document.getElementById('an-len').value,
         stylePref: document.getElementById('an-style').value.trim(),
-        handUse: document.getElementById('an-hand').value.trim(),
-        photoConsent: document.getElementById('an-photo').value,
+        termsAccepted: document.getElementById('an-terms-ok').checked,
+        lgpdAccepted: document.getElementById('an-lgpd-ok').checked,
+        photoConsent: document.getElementById('an-photo-ok').checked ? 'Sim' : 'Não',
+        consentPlaceDate: document.getElementById('an-place-date').value.trim(),
+        clientSignature: document.getElementById('an-sig-cli').value.trim(),
+        proSignature: document.getElementById('an-sig-pro').value.trim(),
         notes: document.getElementById('an-notes').value.trim()
       };
       saveState();
       renderClientDetail();
-      showToast('Anamnese salva!');
+      showToast('Ficha de anamnese salva!');
     }
 
+    function openFollowUpModal(followId) {
+      const c = getClientById(selectedClientId);
+      if (!c) return;
+      if (!Array.isArray(c.followUps)) c.followUps = [];
+      const f = followId ? c.followUps.find(x => x.id === followId) : null;
+
+      openModal(f ? 'Editar acompanhamento' : 'Novo acompanhamento', `
+        <div class="form-sec-sub" style="margin-top:0;">Registro obrigatório</div>
+        <label class="field-label">Data</label>
+        <input id="fu-date" class="field" type="date" value="${f ? esc(f.date) : isoOffset(0)}">
+        <label class="field-label">Mudança de saúde desde a última visita</label>
+        <input id="fu-health" class="field" value="${f ? esc(f.healthChange || '') : 'Nenhuma'}" placeholder="Gestação, remédio novo, alergia, micose ou nenhuma">
+        <label class="field-label">Procedimento (mãos, pés, serviço)</label>
+        <input id="fu-proc" class="field" value="${f ? esc(f.procedure || '') : ''}" placeholder="Ex: Manutenção em gel + nail art">
+        <label class="field-label">Produtos usados (marca e tipo)</label>
+        <textarea id="fu-prod" class="field" placeholder="Ex: Gel nude, primer, top coat...">${f ? esc(f.products || '') : ''}</textarea>
+        <label class="field-label">Intercorrências</label>
+        <input id="fu-issues" class="field" value="${f ? esc(f.issues || '') : ''}" placeholder="Nenhuma, descolamento, sensibilidade...">
+        <label class="field-label">Orientações passadas</label>
+        <textarea id="fu-guid" class="field" placeholder="Óleo de cutícula, evitar produtos químicos, retorno...">${f ? esc(f.guidance || '') : ''}</textarea>
+        <label class="field-label">Assinatura da cliente (nome completo)</label>
+        <input id="fu-sig" class="field" value="${f ? esc(f.clientSignature || '') : esc(c.name)}">
+
+        <div class="divider"></div>
+        <div class="form-sec-sub" style="margin-top:0;">Registro complementar (opcional)</div>
+        <label class="field-label">Valor e forma de pagamento</label>
+        <input id="fu-pay" class="field" value="${f ? esc(f.paymentInfo || '') : ''}" placeholder="Ex: R$ 90,00 - Pix">
+        <div class="form-row">
+          <div>
+            <label class="field-label">Próxima manutenção</label>
+            <input id="fu-next" class="field" type="date" value="${f ? esc(f.nextMaintenance || '') : ''}">
+          </div>
+          <div>
+            <label class="field-label">Satisfação (1 a 5)</label>
+            <select id="fu-sat" class="field">
+              <option value="">—</option>
+              ${['1','2','3','4','5'].map(n => `<option value="${n}" ${f && String(f.satisfaction) === n ? 'selected' : ''}>${n} / 5</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <label class="field-label">Preferências (cor, formato, comprimento)</label>
+        <input id="fu-pref" class="field" value="${f ? esc(f.preferences || '') : ''}" placeholder="Ex: Bordô, amendoada, médio">
+        <label class="field-label">Foto autorizada</label>
+        <div class="form-row">
+          <label class="check-row" style="margin-top:2px;"><input id="fu-pic-b" type="checkbox" ${f && f.photoBefore ? 'checked' : ''}>Antes</label>
+          <label class="check-row" style="margin-top:2px;"><input id="fu-pic-a" type="checkbox" ${f && f.photoAfter ? 'checked' : ''}>Depois</label>
+        </div>
+
+        <button class="btn btn-primary" style="margin-top:14px;" onclick="saveFollowUp('${f ? esc(f.id) : ''}')">Salvar registro</button>
+        ${f ? `<button class="btn btn-danger btn-sm" style="margin-top:8px;" onclick="deleteFollowUp('${esc(f.id)}')">Excluir registro</button>` : ''}
+      `);
+    }
+
+    function saveFollowUp(followId) {
+      const c = getClientById(selectedClientId);
+      if (!c) return;
+      if (!Array.isArray(c.followUps)) c.followUps = [];
+      const data = {
+        date: document.getElementById('fu-date').value || isoOffset(0),
+        healthChange: document.getElementById('fu-health').value.trim(),
+        procedure: document.getElementById('fu-proc').value.trim(),
+        products: document.getElementById('fu-prod').value.trim(),
+        issues: document.getElementById('fu-issues').value.trim(),
+        guidance: document.getElementById('fu-guid').value.trim(),
+        clientSignature: document.getElementById('fu-sig').value.trim(),
+        paymentInfo: document.getElementById('fu-pay').value.trim(),
+        nextMaintenance: document.getElementById('fu-next').value,
+        satisfaction: document.getElementById('fu-sat').value,
+        preferences: document.getElementById('fu-pref').value.trim(),
+        photoBefore: document.getElementById('fu-pic-b').checked,
+        photoAfter: document.getElementById('fu-pic-a').checked
+      };
+      if (followId) {
+        const existing = c.followUps.find(x => x.id === followId);
+        if (existing) Object.assign(existing, data);
+        showToast('Acompanhamento atualizado!');
+      } else {
+        c.followUps.unshift({ id: uid('f'), ...data });
+        showToast('Registro adicionado!');
+      }
+      saveState();
+      closeModal();
+      renderClientDetail();
+    }
+
+    function deleteFollowUp(followId) {
+      const c = getClientById(selectedClientId);
+      if (!c) return;
+      openConfirmModal('Excluir registro', 'Deseja excluir este registro de acompanhamento?', 'Excluir', () => {
+        c.followUps = (c.followUps || []).filter(x => x.id !== followId);
+        saveState();
+        renderClientDetail();
+        showToast('Registro excluído');
+      });
+    }
+
+    function saveFollowUpNotes() {
+      const c = getClientById(selectedClientId);
+      if (!c) return;
+      c.followUpNotes = document.getElementById('fu-general-notes').value.trim();
+      saveState();
+      showToast('Observações salvas!');
+    }
     function deleteClient() {
       const c = getClientById(selectedClientId);
       if (!c) return;
