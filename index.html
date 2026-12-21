@@ -2212,9 +2212,10 @@
       } else if (booking.step === 3) {
         body.innerHTML = `
           <h3 style="font-size:1rem; margin-bottom:6px;">Horário e seus dados</h3>
-          <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:8px;">${esc(svc.name)} • ${fmtDateShort(booking.date)}</p>
+<p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:8px;">${esc(svc.name)} · ${fmtDateShort(booking.date)} · duração aprox. ${svcDur} min</p>
         ${(() => {
-          const avRes = getAvailableSlotsForDate(booking.date);
+             const svcDur = getServiceDurationMinutes(svc);
+             const avRes = getAvailableSlotsForDate(booking.date, svcDur);
           if (!avRes.open) {
             return `<p style="font-size:0.82rem; color:var(--text-muted); padding:10px 0;">${esc(avRes.reason)}</p>`;
           }
@@ -4169,20 +4170,34 @@
       return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
     }
 
-    function getAvailableSlotsForDate(dateStr) {
+        function getServiceDurationMinutes(svcOrName) {
+      if (svcOrName && typeof svcOrName === 'object' && svcOrName.duration) {
+        return Number(svcOrName.duration) || 60;
+      }
+      const name = typeof svcOrName === 'string' ? svcOrName : '';
+      const found = (typeof SERVICES !== 'undefined' ? SERVICES : []).find(s => s.name === name || s.id === name);
+      if (found && found.duration) return Number(found.duration);
+      // Fallback inteligente pelo nome se o serviço ainda não tiver duration definido
+      const n = name.toLowerCase();
+      if (n.includes('fibra') || n.includes('alongamento')) return 150;
+      if (n.includes('manutenção') || n.includes('manutencao')) return 120;
+      if (n.includes('banho') || n.includes('blindagem')) return 90;
+      if (n.includes('esmaltação') || n.includes('esmaltacao')) return 60;
+      return 60;
+    }
+
+    function getAvailableSlotsForDate(dateStr, durationMin = 60) {
       const av = ensureAvailabilityState();
-      if (!dateStr) return [];
+      if (!dateStr) return { open: false, reason: 'Escolha uma data primeiro.', slots: [] };
 
       const [y, m, d] = dateStr.split('-').map(Number);
       const dayOfWeek = new Date(y, m - 1, d).getDay();
 
-      // 1. Se o dia da semana não está ativo
       if (!av.days.includes(dayOfWeek)) {
         return { open: false, reason: 'Não há atendimento neste dia da semana.', slots: [] };
       }
 
       const dayBlocks = av.blocks.filter(b => b.date === dateStr);
-      // 2. Se o dia inteiro está bloqueado
       const allDayBlock = dayBlocks.find(b => b.allDay);
       if (allDayBlock) {
         return {
@@ -4194,38 +4209,39 @@
 
       const startMin = toMinutes(av.start);
       const endMin = toMinutes(av.end);
-      const step = av.slotStep || 60;
+      const step = av.slotStep || 30; // de 30 em 30 min fica ainda mais preciso
       const breakStart = av.breakStart ? toMinutes(av.breakStart) : -1;
       const breakEnd = av.breakEnd ? toMinutes(av.breakEnd) : -1;
 
-      const takenTimes = (state.appointments || [])
+      const takenRanges = (state.appointments || [])
         .filter(a => a && a.date === dateStr && a.status !== 'Cancelado' && a.status !== 'Recusado')
-        .map(a => a.time);
+        .map(a => {
+          const s = toMinutes(a.time);
+          const dur = a.duration ? Number(a.duration) : getServiceDurationMinutes(a.service);
+          return { start: s, end: s + dur };
+        });
 
       const slots = [];
-      for (let t = startMin; t < endMin; t += step) {
-        const hhmm = fromMinutes(t);
+      for (let t = startMin; t + durationMin <= endMin; t += step) {
+        const slotEnd = t + durationMin;
 
-        // Pula intervalo
-        if (breakStart >= 0 && breakEnd > breakStart && t >= breakStart && t < breakEnd) continue;
+        // Não pode atravessar o intervalo
+        if (breakStart >= 0 && breakEnd > breakStart && t < breakEnd && slotEnd > breakStart) continue;
 
-        // Pula bloqueios pontuais de horário
-        const isBlocked = dayBlocks.some(b => {
-          const bs = toMinutes(b.start);
-          const be = toMinutes(b.end);
-          return t >= bs && t < be;
-        });
-        if (isBlocked) continue;
+        // Não pode encavalar em bloqueio pontual
+        const hitsBlock = dayBlocks.some(b => t < toMinutes(b.end) && slotEnd > toMinutes(b.start));
+        if (hitsBlock) continue;
 
-        // Pula horário já agendado
-        if (takenTimes.includes(hhmm)) continue;
+        // Não pode encavalar em agendamento existente
+        const hitsAppt = takenRanges.some(r => t < r.end && slotEnd > r.start);
+        if (hitsAppt) continue;
 
-        slots.push(hhmm);
+        slots.push(fromMinutes(t));
       }
 
       return {
         open: slots.length > 0,
-        reason: slots.length === 0 ? 'Todos os horários desta data estão ocupados.' : '',
+        reason: slots.length === 0 ? 'Não há horário livre suficiente para a duração deste serviço nesta data.' : '',
         slots
       };
     }
