@@ -889,6 +889,40 @@
       </div>
     </section>
 
+        <!-- 1B. TELA DE LOGIN -->
+    <section id="view-login" class="screen no-nav hidden">
+      <div class="welcome-wrap" style="justify-content:flex-start; padding-top:34px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+          <button class="icon-btn plain" onclick="showView('view-welcome')">←</button>
+          <span style="font-size:0.75rem; letter-spacing:0.2em; color:var(--gold); text-transform:uppercase;">Acesso</span>
+          <span style="width:38px;"></span>
+        </div>
+        <div class="brand sm">
+          <img class="brand-logo-img" src="logo-aphelia.png" alt="Aphelia Studio" onerror="this.classList.add('hidden');">
+        </div>
+        <div class="gold-divider"></div>
+        <h2 id="login-title" style="font-family:var(--font-serif); font-size:2rem; color:var(--cream); margin-bottom:4px;">Entrar</h2>
+        <p id="login-sub" style="font-size:0.84rem; color:var(--gold); opacity:0.9; margin-bottom:18px;">Preencha para continuar</p>
+
+        <div class="glass-card" style="text-align:left;">
+          <div id="login-fields-pro" class="hidden">
+            <label class="field-label" style="margin-top:0;">E-mail ou usuário</label>
+            <input id="login-pro-user" class="field" type="text" placeholder="Ex: ingrid@aphelia.com">
+            <label class="field-label">Senha</label>
+            <input id="login-pro-pass" class="field" type="password" placeholder="Sua senha">
+          </div>
+          <div id="login-fields-client" class="hidden">
+            <label class="field-label" style="margin-top:0;">Seu nome</label>
+            <input id="login-cli-name" class="field" type="text" placeholder="Ex: Maria Clara">
+            <label class="field-label">Seu WhatsApp</label>
+            <input id="login-cli-phone" class="field" type="tel" placeholder="(21) 99999-9999">
+          </div>
+          <button class="btn btn-primary" style="margin-top:16px;" onclick="submitLogin()">Entrar →</button>
+          <button class="btn btn-soft btn-sm" style="margin-top:8px;" onclick="showView('view-welcome')">Voltar</button>
+        </div>
+      </div>
+    </section>
+
     <!-- 2. CLIENTE: SERVIÇOS (MENU EDITORIAL SEM MINIATURAS) -->
     <section id="view-client-home" class="screen sheet-layout hidden">
       <div style="padding: 16px 18px 14px;">
@@ -1719,8 +1753,65 @@
       if (currentView === 'view-pro-more') renderProMoreBadges();
     }
 
+    let pendingRole = 'client';
+
     function enterRole(role) {
-      showView(role === 'pro' ? 'view-pro-home' : 'view-client-home');
+      pendingRole = role;
+      const isPro = role === 'pro';
+      document.getElementById('login-title').textContent = isPro ? 'Área Profissional' : 'Área da Cliente';
+      document.getElementById('login-sub').textContent = isPro
+        ? 'Entre com seu acesso do estúdio'
+        : 'Identifique-se uma única vez para entrar direto';
+      document.getElementById('login-fields-pro').classList.toggle('hidden', !isPro);
+      document.getElementById('login-fields-client').classList.toggle('hidden', isPro);
+
+      if (isPro) {
+        document.getElementById('login-pro-user').value = (state.auth && state.auth.proUser) || '';
+        document.getElementById('login-pro-pass').value = '';
+      } else {
+        document.getElementById('login-cli-name').value = state.clientName || '';
+        document.getElementById('login-cli-phone').value = state.clientPhone || '';
+      }
+      showView('view-login');
+    }
+
+    function submitLogin() {
+      if (!state.auth) state.auth = { loggedIn: false, role: '', proUser: '', proPass: '' };
+      if (pendingRole === 'pro') {
+        const user = document.getElementById('login-pro-user').value.trim();
+        const pass = document.getElementById('login-pro-pass').value;
+        if (!user || !pass) return showToast('Preencha usuário e senha');
+        if (state.auth.proPass && state.auth.proPass !== pass) {
+          return showToast('Senha incorreta');
+        }
+        state.auth.proUser = user;
+        state.auth.proPass = pass;
+        state.auth.loggedIn = true;
+        state.auth.role = 'pro';
+        saveState();
+        showView('view-pro-home');
+        showToast('Bem-vinda de volta, Ingrid!');
+      } else {
+        const name = document.getElementById('login-cli-name').value.trim();
+        const phone = document.getElementById('login-cli-phone').value.trim();
+        if (!name) return showToast('Informe seu nome');
+        state.clientName = name;
+        state.clientPhone = phone;
+        state.auth.loggedIn = true;
+        state.auth.role = 'client';
+        saveState();
+        showView('view-client-home');
+        showToast(`Bem-vinda, ${name}!`);
+      }
+    }
+
+    function logoutApp() {
+      if (!state.auth) state.auth = {};
+      state.auth.loggedIn = false;
+      state.auth.role = '';
+      saveState();
+      showView('view-welcome');
+      showToast('Sessão encerrada');
     }
 
     /* ================= ÁREA DA CLIENTE ================= */
@@ -3488,6 +3579,13 @@
         showToast('Valores padrão restaurados!');
       });
     }
+        /* ---- AUTO-LOGIN AO ABRIR O APP ---- */
+    if (state.auth && state.auth.loggedIn) {
+      showView(state.auth.role === 'pro' ? 'view-pro-home' : 'view-client-home');
+    } else {
+      showView('view-welcome');
+    }
+  
   </script>
 </body>
 </html>
