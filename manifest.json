@@ -1,0 +1,9 @@
+{
+  "name": "Aphelia Studio",
+  "short_name": "Aphelia",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#2b0810",
+  "theme_color": "#3d0b17",
+  "orientation": "portrait"
+}
