@@ -2212,8 +2212,8 @@
       } else if (booking.step === 3) {
         body.innerHTML = `
           <h3 style="font-size:1rem; margin-bottom:6px;">Horário e seus dados</h3>
-<p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:8px;">${esc(svc.name)} · ${fmtDateShort(booking.date)} · duração aprox. ${svcDur} min</p>
-        ${(() => {
+<p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:8px;">${esc(svc.name)} · ${fmtDateShort(booking.date)} · duração aprox. ${getServiceDurationMinutes(svc)} min</p>
+${(() => {
              const svcDur = getServiceDurationMinutes(svc);
              const avRes = getAvailableSlotsForDate(booking.date, svcDur);
           if (!avRes.open) {
