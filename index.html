@@ -1116,8 +1116,10 @@
           <button id="cd-tab-anamnese" class="pill-tab" onclick="switchClientDetailTab('anamnese')">Anamnese</button>
           <button id="cd-tab-acomp" class="pill-tab" onclick="switchClientDetailTab('acomp')">Acomp.</button>
           <button id="cd-tab-hist" class="pill-tab" onclick="switchClientDetailTab('hist')">Histórico</button>
-                </div>
-    </section>
+        </div>
+      <div id="cd-body"></div>
+    </div>
+  </section>
 
     <!-- 9. PROFISSIONAL: ESTOQUE -->
     <section id="view-pro-inventory" class="screen sheet-layout hidden">
@@ -2709,67 +2711,6 @@
         `;
       }
     }
-      document.getElementById('cd-tab-anamnese').classList.toggle('active', clientDetailTab === 'anamnese');
-      document.getElementById('cd-tab-hist').classList.toggle('active', clientDetailTab === 'hist');
-
-      const body = document.getElementById('cd-body');
-      if (clientDetailTab === 'dados') {
-        body.innerHTML = `
-          <label class="field-label">Nome completo</label>
-          <input id="cd-in-name" class="field" value="${esc(c.name)}">
-          <div class="form-row">
-            <div><label class="field-label">WhatsApp</label><input id="cd-in-phone" class="field" type="tel" value="${esc(c.phone || '')}" placeholder="(21) 99999-9999"></div>
-            <div><label class="field-label">Instagram</label><input id="cd-in-ig" class="field" value="${esc(c.instagram || '')}" placeholder="@cliente"></div>
-          </div>
-          <div class="form-row">
-            <div><label class="field-label">Aniversário</label><input id="cd-in-bday" class="field" type="date" value="${esc(c.birthday || '')}"></div>
-            <div><label class="field-label">Pontos fidelidade</label><input id="cd-in-pts" class="field" type="number" value="${Number(c.points || 0)}"></div>
-          </div>
-          <label class="field-label">Como conheceu o estúdio</label>
-          <input id="cd-in-orig" class="field" value="${esc(c.origin || '')}" placeholder="Instagram, indicação, WhatsApp...">
-          <label class="field-label">Observações gerais / preferências</label>
-          <textarea id="cd-in-notes" class="field" placeholder="Horários preferidos, café/chá, formato de unha favorito...">${esc(c.notes || '')}</textarea>
-          <button class="btn btn-primary" style="margin-top:14px;" onclick="saveClientData()">Salvar ficha</button>
-          <button class="btn btn-danger btn-sm" style="margin-top:10px;" onclick="deleteClient()">Excluir cliente</button>
-        `;
-      } else if (clientDetailTab === 'anamnese') {
-        const an = c.anamnesis;
-        const hChecks = ANAM_HEALTH_OPTS.map(opt => `
-          <label class="check-row"><input type="checkbox" data-anam-health value="${esc(opt)}" ${(an.health || []).includes(opt) ? 'checked' : ''}>${esc(opt)}</label>
-        `).join('');
-        const nChecks = ANAM_NAIL_OPTS.map(opt => `
-          <label class="check-row"><input type="checkbox" data-anam-nail value="${esc(opt)}" ${(an.nails || []).includes(opt) ? 'checked' : ''}>${esc(opt)}</label>
-        `).join('');
-
-        body.innerHTML = `
-          <div class="summary-box">
-            <strong>Status:</strong> ${an.filled ? `Preenchida em ${fmtDateSlash(an.updatedAt)}` : 'Ainda não preenchida'}
-          </div>
-          <label class="field-label">Alergias conhecidas (gel, esmalte, acetona, látex, metais...)</label>
-          <input id="an-allergies" class="field" value="${esc(an.allergies || '')}" placeholder="Descreva ou digite 'Nenhuma'">
-          <label class="check-row"><input id="an-hypo" type="checkbox" ${an.hypoallergenic ? 'checked' : ''}>Necessita linha hipoalergênica</label>
-
-          <label class="field-label" style="margin-top:14px;">Condições de saúde / medicamentos</label>
-          <div class="check-grid">${hChecks}</div>
-
-          <label class="field-label" style="margin-top:14px;">Avaliação das unhas naturais</label>
-          <div class="check-grid">${nChecks}</div>
-
-          <div class="form-row" style="margin-top:6px;">
-            <div>
-              <label class="field-label">Formato preferido</label>
-              <select id="an-shape" class="field">
-                ${['Amendoada', 'Quadrada', 'Bailarina', 'Stiletto', 'Redonda', 'Oval'].map(sh => `<option value="${sh}" ${an.shape === sh ? 'selected' : ''}>${sh}</option>`).join('')}
-              </select>
-            </div>
-            <div>
-              <label class="field-label">Comprimento</label>
-              <select id="an-len" class="field">
-                ${['Curto', 'Médio', 'Longo', 'Natural'].map(ln => `<option value="${ln}" ${an.length === ln ? 'selected' : ''}>${ln}</option>`).join('')}
-              </select>
-            </div>
-          </div>
-
     function saveClientData() {
       const c = getClientById(selectedClientId);
       if (!c) return;
