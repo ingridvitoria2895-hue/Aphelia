@@ -912,10 +912,12 @@
             <input id="login-pro-pass" class="field" type="password" placeholder="Sua senha">
           </div>
           <div id="login-fields-client" class="hidden">
-            <label class="field-label" style="margin-top:0;">Seu nome</label>
-            <input id="login-cli-name" class="field" type="text" placeholder="Ex: Maria Clara">
-            <label class="field-label">Seu WhatsApp</label>
+            <label class="field-label" style="margin-top:0;">Seu WhatsApp</label>
             <input id="login-cli-phone" class="field" type="tel" placeholder="(21) 99999-9999">
+            <label class="field-label">Senha</label>
+            <input id="login-cli-pass" class="field" type="password" placeholder="Crie ou digite sua senha">
+            <label class="field-label">Seu nome <span style="font-weight:400; opacity:0.75;">(só no 1º acesso)</span></label>
+            <input id="login-cli-name" class="field" type="text" placeholder="Ex: Maria Clara">
           </div>
           <button class="btn btn-primary" style="margin-top:16px;" onclick="submitLogin()">Entrar →</button>
           <button class="btn btn-soft btn-sm" style="margin-top:8px;" onclick="showView('view-welcome')">Voltar</button>
@@ -1769,8 +1771,9 @@
         document.getElementById('login-pro-user').value = (state.auth && state.auth.proUser) || '';
         document.getElementById('login-pro-pass').value = '';
       } else {
-        document.getElementById('login-cli-name').value = state.clientName || '';
         document.getElementById('login-cli-phone').value = state.clientPhone || '';
+        document.getElementById('login-cli-pass').value = '';
+        document.getElementById('login-cli-name').value = state.clientName || '';
       }
       showView('view-login');
     }
@@ -1792,19 +1795,35 @@
         showView('view-pro-home');
         showToast('Bem-vinda de volta, Ingrid!');
       } else {
-        const name = document.getElementById('login-cli-name').value.trim();
-        const phone = document.getElementById('login-cli-phone').value.trim();
-        if (!name) return showToast('Informe seu nome');
-        state.clientName = name;
-        state.clientPhone = phone;
+        const phoneRaw = document.getElementById('login-cli-phone').value.trim();
+        const phoneKey = cleanPhone(phoneRaw);
+        const pass = document.getElementById('login-cli-pass').value;
+        const nameInput = document.getElementById('login-cli-name').value.trim();
+
+        if (!phoneKey || phoneKey.length < 10) return showToast('Informe um WhatsApp válido com DDD');
+        if (!pass || pass.length < 4) return showToast('A senha deve ter pelo menos 4 caracteres');
+
+        if (!state.auth.clientAccounts) state.auth.clientAccounts = {};
+        const acc = state.auth.clientAccounts[phoneKey];
+
+        if (acc) {
+          if (acc.pass !== pass) return showToast('Senha incorreta para este número');
+          state.clientName = acc.name || nameInput || state.clientName || 'Cliente';
+        } else {
+          const finalName = nameInput || state.clientName || 'Cliente';
+          state.auth.clientAccounts[phoneKey] = { pass, name: finalName, phone: phoneRaw };
+          state.clientName = finalName;
+        }
+
+        state.clientPhone = phoneRaw;
         state.auth.loggedIn = true;
         state.auth.role = 'client';
         saveState();
         showView('view-client-home');
-        showToast(`Bem-vinda, ${name}!`);
+        showToast(`Bem-vinda, ${state.clientName}!`);
       }
     }
-
+    
     function logoutApp() {
       if (!state.auth) state.auth = {};
       state.auth.loggedIn = false;
