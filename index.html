@@ -4149,6 +4149,109 @@
       showToast('Bloqueio removido');
     }
 
+        /* ================= DISPONIBILIDADE NA ÁREA DA CLIENTE ================= */
+    function toMinutes(hhmm) {
+      if (!hhmm || !hhmm.includes(':')) return 0;
+      const [h, m] = hhmm.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function fromMinutes(total) {
+      const h = Math.floor(total / 60);
+      const m = total % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function getAvailableSlotsForDate(dateStr) {
+      const av = ensureAvailabilityState();
+      if (!dateStr) return [];
+
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dayOfWeek = new Date(y, m - 1, d).getDay();
+
+      // 1. Se o dia da semana não está ativo
+      if (!av.days.includes(dayOfWeek)) {
+        return { open: false, reason: 'Não há atendimento neste dia da semana.', slots: [] };
+      }
+
+      const dayBlocks = av.blocks.filter(b => b.date === dateStr);
+      // 2. Se o dia inteiro está bloqueado
+      const allDayBlock = dayBlocks.find(b => b.allDay);
+      if (allDayBlock) {
+        return {
+          open: false,
+          reason: allDayBlock.reason ? `Indisponível: ${allDayBlock.reason}` : 'Agenda fechada nesta data.',
+          slots: []
+        };
+      }
+
+      const startMin = toMinutes(av.start);
+      const endMin = toMinutes(av.end);
+      const step = av.slotStep || 60;
+      const breakStart = av.breakStart ? toMinutes(av.breakStart) : -1;
+      const breakEnd = av.breakEnd ? toMinutes(av.breakEnd) : -1;
+
+      const takenTimes = (state.appointments || [])
+        .filter(a => a && a.date === dateStr && a.status !== 'Cancelado' && a.status !== 'Recusado')
+        .map(a => a.time);
+
+      const slots = [];
+      for (let t = startMin; t < endMin; t += step) {
+        const hhmm = fromMinutes(t);
+
+        // Pula intervalo
+        if (breakStart >= 0 && breakEnd > breakStart && t >= breakStart && t < breakEnd) continue;
+
+        // Pula bloqueios pontuais de horário
+        const isBlocked = dayBlocks.some(b => {
+          const bs = toMinutes(b.start);
+          const be = toMinutes(b.end);
+          return t >= bs && t < be;
+        });
+        if (isBlocked) continue;
+
+        // Pula horário já agendado
+        if (takenTimes.includes(hhmm)) continue;
+
+        slots.push(hhmm);
+      }
+
+      return {
+        open: slots.length > 0,
+        reason: slots.length === 0 ? 'Todos os horários desta data estão ocupados.' : '',
+        slots
+      };
+    }
+
+    function renderClientAvailableSlots(dateStr) {
+      const container = document.getElementById('cli-slots-wrap') || document.getElementById('book-time-slots');
+      if (!container) return;
+      const res = getAvailableSlotsForDate(dateStr);
+
+      if (!res.open) {
+        container.innerHTML = `<p style="font-size:0.82rem; color:var(--text-muted); text-align:center; padding:10px 0;">${esc(res.reason)}</p>`;
+        return;
+      }
+
+      container.innerHTML = `
+        <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:6px;">
+          ${res.slots.map(s => `
+            <button type="button" class="avail-day-btn" onclick="selectClientTimeSlot('${s}', this)">${s}</button>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function selectClientTimeSlot(hhmm, btnEl) {
+      const inp = document.getElementById('cli-book-time') || document.getElementById('book-time');
+      if (inp) inp.value = hhmm;
+      if (btnEl && btnEl.parentElement) {
+        btnEl.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+        btnEl.classList.add('active');
+      }
+      showToast(`Horário ${hhmm} selecionado`);
+    }
+
   </script>
  </body>
 </html>
