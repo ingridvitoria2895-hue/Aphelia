@@ -912,15 +912,24 @@
             <input id="login-pro-pass" class="field" type="password" placeholder="Sua senha">
           </div>
           <div id="login-fields-client" class="hidden">
-            <label class="field-label" style="margin-top:0;">Seu WhatsApp</label>
-            <input id="login-cli-phone" class="field" type="tel" placeholder="(21) 99999-9999">
-            <label class="field-label">Senha</label>
-            <input id="login-cli-pass" class="field" type="password" placeholder="Crie ou digite sua senha">
-            <label class="field-label">Seu nome <span style="font-weight:400; opacity:0.75;">(só no 1º acesso)</span></label>
-            <input id="login-cli-name" class="field" type="text" placeholder="Ex: Maria Clara">
+            <div class="pill-tabs light" style="margin-bottom:14px;">
+              <button id="cli-auth-tab-in" class="pill-tab active" type="button" onclick="setClientAuthMode('login')">Entrar</button>
+              <button id="cli-auth-tab-up" class="pill-tab" type="button" onclick="setClientAuthMode('register')">Criar conta</button>
+            </div>
+
+            <div id="cli-auth-register-fields" class="hidden">
+              <label class="field-label" style="margin-top:0;">Nome completo *</label>
+              <input id="login-cli-name" class="field" type="text" placeholder="Ex: Maria Clara">
+              <label class="field-label">WhatsApp (com DDD) *</label>
+              <input id="login-cli-phone" class="field" type="tel" placeholder="(21) 99999-9999">
+            </div>
+            <label class="field-label" id="login-cli-email-label" style="margin-top:0;">E-mail *</label>
+            <input id="login-cli-email" class="field" type="email" placeholder="seuemail@exemplo.com">
+            <label class="field-label">Senha *</label>
+            <input id="login-cli-pass" class="field" type="password" placeholder="Mínimo 4 caracteres">
           </div>
-          <button class="btn btn-primary" style="margin-top:16px;" onclick="submitLogin()">Entrar →</button>
-          <button class="btn btn-soft btn-sm" style="margin-top:8px;" onclick="openForgotPassModal()">Esqueci minha senha</button>
+          <button id="login-submit-btn" class="btn btn-primary" style="margin-top:16px;" onclick="submitLogin()">Entrar →</button>
+          <button id="login-forgot-btn" class="btn btn-soft btn-sm" style="margin-top:8px;" onclick="openForgotPassModal()">Esqueci minha senha</button>
           <button class="btn btn-soft btn-sm" style="margin-top:8px;" onclick="showView('view-welcome')">Voltar</button>
         </div>
       </div>
@@ -1757,6 +1766,18 @@
     }
 
     let pendingRole = 'client';
+    let clientAuthMode = 'login';
+
+    function setClientAuthMode(mode) {
+      clientAuthMode = mode === 'register' ? 'register' : 'login';
+      const isReg = clientAuthMode === 'register';
+      document.getElementById('cli-auth-tab-in').classList.toggle('active', !isReg);
+      document.getElementById('cli-auth-tab-up').classList.toggle('active', isReg);
+      document.getElementById('cli-auth-register-fields').classList.toggle('hidden', !isReg);
+      document.getElementById('login-cli-email-label').style.marginTop = isReg ? '11px' : '0';
+      document.getElementById('login-submit-btn').textContent = isReg ? 'Criar conta →' : 'Entrar →';
+      document.getElementById('login-forgot-btn').classList.toggle('hidden', isReg);
+    }
 
     function enterRole(role) {
       pendingRole = role;
@@ -1764,23 +1785,29 @@
       document.getElementById('login-title').textContent = isPro ? 'Área Profissional' : 'Área da Cliente';
       document.getElementById('login-sub').textContent = isPro
         ? 'Entre com seu acesso do estúdio'
-        : 'Identifique-se uma única vez para entrar direto';
+        : 'Entre com seu e-mail ou crie sua conta';
       document.getElementById('login-fields-pro').classList.toggle('hidden', !isPro);
       document.getElementById('login-fields-client').classList.toggle('hidden', isPro);
+      document.getElementById('login-forgot-btn').classList.remove('hidden');
+      document.getElementById('login-submit-btn').textContent = 'Entrar →';
 
       if (isPro) {
         document.getElementById('login-pro-user').value = (state.auth && state.auth.proUser) || '';
         document.getElementById('login-pro-pass').value = '';
       } else {
-        document.getElementById('login-cli-phone').value = state.clientPhone || '';
+        document.getElementById('login-cli-email').value = (state.auth && state.auth.clientEmail) || '';
         document.getElementById('login-cli-pass').value = '';
         document.getElementById('login-cli-name').value = state.clientName || '';
+        document.getElementById('login-cli-phone').value = state.clientPhone || '';
+        setClientAuthMode('login');
       }
       showView('view-login');
     }
 
     function submitLogin() {
-      if (!state.auth) state.auth = { loggedIn: false, role: '', proUser: '', proPass: '' };
+      if (!state.auth) state.auth = { loggedIn: false, role: '', proUser: '', proPass: '', clientEmail: '', clientAccounts: {} };
+      if (!state.auth.clientAccounts) state.auth.clientAccounts = {};
+
       if (pendingRole === 'pro') {
         const user = document.getElementById('login-pro-user').value.trim();
         const pass = document.getElementById('login-pro-pass').value;
@@ -1795,34 +1822,98 @@
         saveState();
         showView('view-pro-home');
         showToast('Bem-vinda de volta, Ingrid!');
-      } else {
+        return;
+      }
+
+      const email = document.getElementById('login-cli-email').value.trim().toLowerCase();
+      const pass = document.getElementById('login-cli-pass').value;
+      if (!email || !email.includes('@')) return showToast('Informe um e-mail válido');
+      if (!pass || pass.length < 4) return showToast('A senha deve ter pelo menos 4 caracteres');
+
+      if (clientAuthMode === 'register') {
+        const name = document.getElementById('login-cli-name').value.trim();
         const phoneRaw = document.getElementById('login-cli-phone').value.trim();
         const phoneKey = cleanPhone(phoneRaw);
-        const pass = document.getElementById('login-cli-pass').value;
-        const nameInput = document.getElementById('login-cli-name').value.trim();
-
-        if (!phoneKey || phoneKey.length < 10) return showToast('Informe um WhatsApp válido com DDD');
-        if (!pass || pass.length < 4) return showToast('A senha deve ter pelo menos 4 caracteres');
-
-        if (!state.auth.clientAccounts) state.auth.clientAccounts = {};
-        const acc = state.auth.clientAccounts[phoneKey];
-
-        if (acc) {
-          if (acc.pass !== pass) return showToast('Senha incorreta para este número');
-          state.clientName = acc.name || nameInput || state.clientName || 'Cliente';
-        } else {
-          const finalName = nameInput || state.clientName || 'Cliente';
-          state.auth.clientAccounts[phoneKey] = { pass, name: finalName, phone: phoneRaw };
-          state.clientName = finalName;
+        if (!name) return showToast('Informe seu nome completo');
+        if (!phoneKey || phoneKey.length < 10) return showToast('WhatsApp obrigatório (com DDD)');
+        if (state.auth.clientAccounts[email]) {
+          return showToast('Este e-mail já tem conta. Toque em "Entrar".');
         }
 
+        state.auth.clientAccounts[email] = { email, pass, name, phone: phoneRaw };
+        state.auth.clientEmail = email;
+        state.clientName = name;
         state.clientPhone = phoneRaw;
+        ensureClient(name, phoneRaw);
         state.auth.loggedIn = true;
         state.auth.role = 'client';
         saveState();
         showView('view-client-home');
-        showToast(`Bem-vinda, ${state.clientName}!`);
+        showToast(`Conta criada! Bem-vinda, ${name}!`);
+      } else {
+        const acc = state.auth.clientAccounts[email];
+        if (!acc) return showToast('E-mail não encontrado. Toque em "Criar conta".');
+        if (acc.pass !== pass) return showToast('Senha incorreta');
+        state.auth.clientEmail = email;
+        state.clientName = acc.name;
+        state.clientPhone = acc.phone;
+        state.auth.loggedIn = true;
+        state.auth.role = 'client';
+        saveState();
+        showView('view-client-home');
+        showToast(`Bem-vinda de volta, ${acc.name}!`);
       }
+    }
+
+    function openForgotPassModal() {
+      if (pendingRole === 'pro') {
+        openModal('Recuperar senha (Profissional)', `
+          <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:10px;">
+            Como o app ainda está salvo só neste celular, você pode definir uma nova senha agora.
+          </p>
+          <label class="field-label">Nova senha</label>
+          <input id="fp-pro-new" class="field" type="password" placeholder="Mínimo 4 caracteres">
+          <button class="btn btn-primary" style="margin-top:14px;" onclick="resetProPass()">Salvar nova senha</button>
+        `);
+      } else {
+        const currentEmail = document.getElementById('login-cli-email').value.trim().toLowerCase() || (state.auth && state.auth.clientEmail) || '';
+        openModal('Esqueci minha senha', `
+          <label class="field-label">Seu e-mail cadastrado</label>
+          <input id="fp-cli-email" class="field" type="email" value="${esc(currentEmail)}" placeholder="seuemail@exemplo.com">
+          <label class="field-label">Nova senha</label>
+          <input id="fp-cli-new" class="field" type="password" placeholder="Mínimo 4 caracteres">
+          <button class="btn btn-primary" style="margin-top:14px;" onclick="resetClientPass()">Redefinir senha</button>
+          ${cleanPhone(state.settings.whatsapp) ? `<button class="btn btn-wa btn-sm" style="margin-top:8px;" onclick="contactAphelia()">Pedir ajuda no WhatsApp</button>` : ''}
+        `);
+      }
+    }
+
+    function resetProPass() {
+      const np = document.getElementById('fp-pro-new').value;
+      if (!np || np.length < 4) return showToast('A senha deve ter pelo menos 4 caracteres');
+      if (!state.auth) state.auth = {};
+      state.auth.proPass = np;
+      saveState();
+      closeModal();
+      document.getElementById('login-pro-pass').value = np;
+      showToast('Nova senha salva!');
+    }
+
+    function resetClientPass() {
+      const email = document.getElementById('fp-cli-email').value.trim().toLowerCase();
+      const np = document.getElementById('fp-cli-new').value;
+      if (!email || !email.includes('@')) return showToast('Informe um e-mail válido');
+      if (!np || np.length < 4) return showToast('A senha deve ter pelo menos 4 caracteres');
+      if (!state.auth || !state.auth.clientAccounts || !state.auth.clientAccounts[email]) {
+        return showToast('E-mail não encontrado. Crie sua conta primeiro.');
+      }
+      state.auth.clientAccounts[email].pass = np;
+      saveState();
+      closeModal();
+      document.getElementById('login-cli-email').value = email;
+      document.getElementById('login-cli-pass').value = np;
+      setClientAuthMode('login');
+      showToast('Senha redefinida! Agora é só entrar.');
     }
     
     function logoutApp() {
