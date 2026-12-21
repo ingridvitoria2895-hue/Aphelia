@@ -929,6 +929,40 @@
     .cal-dot.ok { background: var(--gold); }
     .cal-dot.pend { background: #c2410c; }
 
+        /* ---- HORÁRIOS DISPONÍVEIS ---- */
+    .avail-days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin: 8px 0 12px;
+    }
+    .avail-day-btn {
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid rgba(90, 20, 36, 0.22);
+      background: #fff;
+      color: var(--burgundy);
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .avail-day-btn.active {
+      background: var(--burgundy);
+      color: var(--cream);
+      border-color: var(--burgundy);
+    }
+    .avail-block-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(90, 20, 36, 0.06);
+      font-size: 0.8rem;
+      margin-bottom: 6px;
+    }
+
   </style>
 </head>
 <body>
@@ -1228,6 +1262,9 @@
           <button type="button" id="cal-mode-btn" class="cal-toggle-btn" onclick="toggleAgendaCalMode()">Ver mês</button>
         </div>
         <div id="cal-month-wrap" class="cal-month-grid hidden"></div>
+        <button type="button" class="btn btn-soft btn-sm" style="margin-bottom:10px;" onclick="openAvailabilityModal()">
+          ⚙ Gerenciar horários disponíveis
+        </button>
         <div id="agenda-body"></div>
         <button class="btn btn-primary" style="margin-top: 14px;" onclick="openNewApptModal()">Novo agendamento +</button>
       </div>
@@ -3960,6 +3997,157 @@
 
     // Garante que o cabeçalho do mês atualize ao abrir a agenda
     setTimeout(renderAgendaMonthCalendar, 150);
+
+        /* ================= HORÁRIOS DISPONÍVEIS ================= */
+    const AVAIL_DAY_LABELS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+
+    function ensureAvailabilityState() {
+      if (!state.availability) {
+        state.availability = {
+          days: [2, 3, 4, 5, 6], // Terça a Sábado por padrão
+          start: '09:00',
+          end: '19:00',
+          breakStart: '12:00',
+          breakEnd: '13:00',
+          slotStep: 60,
+          blocks: [] // { id, date, start, end, allDay, reason }
+        };
+      }
+      if (!Array.isArray(state.availability.days)) state.availability.days = [2, 3, 4, 5, 6];
+      if (!Array.isArray(state.availability.blocks)) state.availability.blocks = [];
+      return state.availability;
+    }
+
+    function openAvailabilityModal() {
+      const av = ensureAvailabilityState();
+      const dayButtons = AVAIL_DAY_LABELS.map((lbl, idx) => `
+        <button type="button" class="avail-day-btn ${av.days.includes(idx) ? 'active' : ''}" onclick="toggleAvailDay(${idx})">${lbl}</button>
+      `).join('');
+
+      const blocksHtml = av.blocks.length
+        ? av.blocks.map(b => `
+            <div class="avail-block-item">
+              <span><strong>${b.date.split('-').reverse().join('/')}</strong> · ${b.allDay ? 'Dia todo' : `${b.start}–${b.end}`}${b.reason ? ` (${esc(b.reason)})` : ''}</span>
+              <button type="button" class="icon-btn plain" style="width:28px;height:28px;color:#b91c1c;" onclick="removeAvailBlock('${b.id}')">✕</button>
+            </div>
+          `).join('')
+        : `<p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:8px;">Nenhum bloqueio pontual cadastrado.</p>`;
+
+      openModal('Horários disponíveis', `
+        <label class="field-label" style="margin-top:0;">Dias de atendimento</label>
+        <div class="avail-days">${dayButtons}</div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div>
+            <label class="field-label">Início</label>
+            <input id="av-start" class="field" type="time" value="${av.start}">
+          </div>
+          <div>
+            <label class="field-label">Fim</label>
+            <input id="av-end" class="field" type="time" value="${av.end}">
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div>
+            <label class="field-label">Início intervalo</label>
+            <input id="av-break-start" class="field" type="time" value="${av.breakStart || ''}">
+          </div>
+          <div>
+            <label class="field-label">Fim intervalo</label>
+            <input id="av-break-end" class="field" type="time" value="${av.breakEnd || ''}">
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-primary" style="margin-top:12px;" onclick="saveAvailabilityDefaults()">Salvar padrão da semana</button>
+
+        <div style="border-top:1px solid rgba(90,20,36,0.12); margin:16px 0 10px; padding-top:12px;">
+          <strong style="font-size:0.84rem; color:var(--burgundy); display:block; margin-bottom:8px;">Bloquear data ou horário (folga/compromisso)</strong>
+          ${blocksHtml}
+          <label class="field-label">Data</label>
+          <input id="av-blk-date" class="field" type="date" value="${getAgendaDateStr()}">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <div>
+              <label class="field-label">Das</label>
+              <input id="av-blk-start" class="field" type="time" value="09:00">
+            </div>
+            <div>
+              <label class="field-label">Até</label>
+              <input id="av-blk-end" class="field" type="time" value="18:00">
+            </div>
+          </div>
+          <label style="display:flex; align-items:center; gap:6px; font-size:0.8rem; margin-top:8px;">
+            <input id="av-blk-allday" type="checkbox"> Bloquear o dia inteiro
+          </label>
+          <label class="field-label">Motivo (opcional)</label>
+          <input id="av-blk-reason" class="field" type="text" placeholder="Ex: Faculdade, folga, compromisso">
+          <button type="button" class="btn btn-soft btn-sm" style="margin-top:10px;" onclick="addAvailBlock()">+ Adicionar bloqueio</button>
+        </div>
+      `);
+    }
+
+    function toggleAvailDay(dayIdx) {
+      const av = ensureAvailabilityState();
+      if (av.days.includes(dayIdx)) {
+        av.days = av.days.filter(d => d !== dayIdx);
+      } else {
+        av.days.push(dayIdx);
+        av.days.sort((a, b) => a - b);
+      }
+      saveState();
+      openAvailabilityModal();
+    }
+
+    function saveAvailabilityDefaults() {
+      const av = ensureAvailabilityState();
+      const start = document.getElementById('av-start').value;
+      const end = document.getElementById('av-end').value;
+      if (!start || !end || start >= end) {
+        return showToast('O horário de início precisa ser antes do fim');
+      }
+      av.start = start;
+      av.end = end;
+      av.breakStart = document.getElementById('av-break-start').value;
+      av.breakEnd = document.getElementById('av-break-end').value;
+      saveState();
+      closeModal();
+      showToast('Horários da semana salvos!');
+    }
+
+    function addAvailBlock() {
+      const av = ensureAvailabilityState();
+      const date = document.getElementById('av-blk-date').value;
+      const allDay = document.getElementById('av-blk-allday').checked;
+      const start = document.getElementById('av-blk-start').value;
+      const end = document.getElementById('av-blk-end').value;
+      const reason = document.getElementById('av-blk-reason').value.trim();
+
+      if (!date) return showToast('Escolha uma data para bloquear');
+      if (!allDay && (!start || !end || start >= end)) {
+        return showToast('Informe uma faixa de horário válida');
+      }
+
+      av.blocks.push({
+        id: 'blk_' + Date.now(),
+        date,
+        start: allDay ? '00:00' : start,
+        end: allDay ? '23:59' : end,
+        allDay,
+        reason
+      });
+      av.blocks.sort((a, b) => a.date.localeCompare(b.date));
+      saveState();
+      openAvailabilityModal();
+      showToast('Bloqueio adicionado!');
+    }
+
+    function removeAvailBlock(id) {
+      const av = ensureAvailabilityState();
+      av.blocks = av.blocks.filter(b => b.id !== id);
+      saveState();
+      openAvailabilityModal();
+      showToast('Bloqueio removido');
+    }
 
   </script>
  </body>
