@@ -1,0 +1,2880 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#3d0b17">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Aphelia">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <title>Aphelia Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #1d0409;
+      --burgundy: #4d0e1c;
+      --burgundy-mid: #681729;
+      --burgundy-soft: #8d3948;
+      --cream: #f7ebe5;
+      --blush: #ecd8ce;
+      --card-light: #fff7f3;
+      --gold: #e6c4aa;
+      --gold-dim: rgba(230, 196, 170, 0.36);
+      --gold-line: rgba(230, 196, 170, 0.52);
+      --text-dark: #381119;
+      --text-muted: #7a5158;
+      --success-bg: #c9ebd0;
+      --success-text: #1f6033;
+      --warn-bg: #fce6be;
+      --warn-text: #825209;
+      --info-bg: #dcebf7;
+      --info-text: #1c4c7a;
+      --danger-bg: #f6d5d8;
+      --danger-text: #8c2330;
+      --font-serif: 'Cormorant Garamond', Georgia, serif;
+      --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: var(--font-sans);
+      background: #120206;
+      color: var(--cream);
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 460px;
+      min-height: 100dvh;
+      position: relative;
+      background:
+        radial-gradient(circle at 86% 6%, rgba(176, 56, 82, 0.36), transparent 40%),
+        radial-gradient(circle at 12% 92%, rgba(162, 48, 72, 0.30), transparent 44%),
+        radial-gradient(circle at 50% 24%, rgba(108, 22, 42, 0.35), transparent 55%),
+        linear-gradient(175deg, #4b0d1b 0%, #2a070f 52%, #180308 100%);
+      overflow-x: hidden;
+      box-shadow: 0 0 65px rgba(0, 0, 0, 0.72);
+    }
+
+    /* Lírios decorativos oficiais */
+    .floral-decor {
+      position: fixed;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.42;
+      mix-blend-mode: lighten;
+      -webkit-mask-image: radial-gradient(ellipse 78% 78% at 50% 50%, #000 45%, transparent 98%);
+      mask-image: radial-gradient(ellipse 78% 78% at 50% 50%, #000 45%, transparent 98%);
+      user-select: none;
+    }
+    .floral-tr {
+      top: -16px;
+      right: max(calc(50% - 255px), -26px);
+      width: 185px;
+      transform: rotate(180deg);
+    }
+    .floral-bl {
+      bottom: -8px;
+      left: max(calc(50% - 255px), -28px);
+      width: 215px;
+    }
+
+    .screen {
+      position: relative;
+      z-index: 1;
+      min-height: 100dvh;
+      padding: 20px 18px calc(94px + env(safe-area-inset-bottom));
+      animation: fadeUp 0.22s ease;
+    }
+    .screen.no-nav { padding-bottom: 28px; }
+    .screen.sheet-layout { padding-left: 0; padding-right: 0; padding-bottom: 0; display: flex; flex-direction: column; }
+    .hidden { display: none !important; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Logo Aphelia oficial + fallback em texto */
+    .brand { text-align: center; color: var(--gold); margin-bottom: 10px; }
+    .brand-logo-img {
+      display: block;
+      margin: 0 auto;
+      width: 100%;
+      max-width: 270px;
+      max-height: 180px;
+      object-fit: contain;
+      mix-blend-mode: lighten;
+      -webkit-mask-image: radial-gradient(ellipse 76% 74% at 50% 50%, #000 62%, transparent 100%);
+      mask-image: radial-gradient(ellipse 76% 74% at 50% 50%, #000 62%, transparent 100%);
+      filter: drop-shadow(0 6px 22px rgba(0, 0, 0, 0.45));
+    }
+    .brand.sm .brand-logo-img {
+      max-width: 190px;
+      max-height: 108px;
+    }
+    .brand-star { display: inline-block; width: 22px; height: 22px; margin-bottom: -4px; }
+    .brand-title {
+      font-family: var(--font-serif);
+      font-size: 3.1rem;
+      font-weight: 500;
+      line-height: 0.95;
+      letter-spacing: 0.02em;
+      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+    }
+    .brand-sub {
+      font-size: 0.72rem;
+      letter-spacing: 0.34em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-top: 2px;
+      opacity: 0.92;
+    }
+    .brand.sm .brand-title { font-size: 2.3rem; }
+    .brand.sm .brand-sub { font-size: 0.62rem; }
+
+    .gold-divider {
+      width: 84px;
+      height: 1px;
+      margin: 8px auto 12px;
+      background: linear-gradient(90deg, transparent, var(--gold-line), transparent);
+    }
+
+    /* Boas-vindas */
+    .welcome-wrap {
+      min-height: calc(100dvh - 48px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 16px 4px;
+      text-align: center;
+    }
+    .tagline {
+      font-family: var(--font-serif);
+      font-size: 1.12rem;
+      font-style: italic;
+      color: var(--cream);
+      opacity: 0.92;
+      margin: 4px auto 28px;
+      max-width: 240px;
+      line-height: 1.35;
+    }
+    .welcome-q h2 { font-size: 1.15rem; font-weight: 600; color: var(--cream); }
+    .welcome-q p { font-size: 0.84rem; color: var(--gold); opacity: 0.9; margin: 4px 0 20px; }
+
+    .role-card {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      text-align: left;
+      padding: 18px 16px;
+      margin-bottom: 14px;
+      border-radius: 18px;
+      border: 1px solid var(--gold-dim);
+      background: linear-gradient(135deg, rgba(124, 24, 46, 0.58), rgba(40, 6, 14, 0.88));
+      color: var(--cream);
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 232, 218, 0.08);
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .role-card:active { transform: scale(0.98); border-color: var(--gold); }
+    .role-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--gold-dim);
+      background: rgba(230, 196, 170, 0.1);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      color: var(--gold);
+    }
+    .role-card strong { display: block; font-size: 1rem; margin-bottom: 2px; }
+    .role-card span { display: block; font-size: 0.78rem; color: #ebd5ca; opacity: 0.86; line-height: 1.3; }
+    .role-arrow { margin-left: auto; color: var(--gold); font-size: 1.25rem; }
+    .welcome-foot { margin-top: 26px; font-size: 0.67rem; letter-spacing: 0.28em; color: var(--gold); opacity: 0.72; }
+
+    /* Cabeçalhos internos */
+    .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .top-bar h1 { font-family: var(--font-serif); font-size: 1.95rem; font-weight: 600; color: var(--cream); line-height: 1.08; }
+    .top-sub { font-size: 0.8rem; color: var(--gold); margin-top: 2px; }
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid var(--gold-dim);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--gold);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .icon-btn.plain { border: none; background: transparent; color: var(--cream); font-size: 1.25rem; }
+
+    /* Abas pill */
+    .pill-tabs {
+      display: flex;
+      gap: 5px;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.30);
+      border: 1px solid rgba(230, 196, 170, 0.24);
+      margin-bottom: 14px;
+    }
+    .pill-tabs.light { background: var(--blush); border-color: rgba(77, 14, 28, 0.08); }
+    .pill-tab {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--gold);
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 8px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+    .pill-tabs.light .pill-tab { color: var(--text-muted); }
+    .pill-tab.active { background: var(--cream); color: var(--burgundy); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18); }
+    .pill-tabs.light .pill-tab.active { background: var(--burgundy); color: var(--cream); }
+
+    /* Chips horizontais */
+    .chip-scroll {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 12px;
+      scrollbar-width: none;
+    }
+    .chip-scroll::-webkit-scrollbar { display: none; }
+    .filter-chip {
+      border: 1px solid var(--gold-dim);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--cream);
+      font-family: var(--font-sans);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .filter-chip.active { background: var(--cream); color: var(--burgundy); border-color: var(--cream); }
+    .filter-chip.light { background: var(--card-light); color: var(--text-muted); border-color: rgba(77, 14, 28, 0.14); }
+    .filter-chip.light.active { background: var(--burgundy); color: var(--cream); border-color: var(--burgundy); }
+
+    /* Folha clara */
+    .light-sheet {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      background: linear-gradient(180deg, #faf0eb 0%, #f3e2da 100%);
+      color: var(--text-dark);
+      border-radius: 28px 28px 0 0;
+      padding: 20px 18px calc(94px + env(safe-area-inset-bottom));
+      min-height: 62dvh;
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Cartões */
+    .glass-card {
+      background: linear-gradient(145deg, rgba(250, 240, 235, 0.97), rgba(235, 214, 203, 0.94));
+      color: var(--text-dark);
+      border: 1px solid rgba(255, 248, 244, 0.65);
+      border-radius: 18px;
+      padding: 15px;
+      margin-bottom: 12px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.26);
+    }
+    .glass-card.flat { background: var(--card-light); box-shadow: 0 3px 10px rgba(77, 14, 28, 0.05); border: 1px solid rgba(77, 14, 28, 0.1); }
+    .dark-card {
+      background: linear-gradient(145deg, rgba(96, 20, 36, 0.74), rgba(42, 7, 15, 0.90));
+      border: 1px solid var(--gold-dim);
+      color: var(--cream);
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 232, 218, 0.07);
+    }
+    .alert-banner {
+      width: 100%;
+      border: 1px solid rgba(252, 230, 190, 0.55);
+      background: linear-gradient(135deg, rgba(168, 92, 28, 0.45), rgba(84, 20, 26, 0.88));
+      color: var(--cream);
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      cursor: pointer;
+    }
+    .alert-banner strong { display: block; font-size: 0.88rem; }
+    .alert-banner span { display: block; font-size: 0.75rem; color: #fce6be; opacity: 0.95; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .stat-label { font-size: 0.72rem; color: var(--text-muted); margin-bottom: 3px; }
+    .dark-card .stat-label { color: var(--gold); opacity: 0.92; }
+    .stat-val { font-size: 1.52rem; font-weight: 700; letter-spacing: -0.02em; }
+    .stat-val.sm { font-size: 1.12rem; }
+    .stat-val.xs { font-size: 0.96rem; }
+
+    /* Atalhos rápidos */
+    .quick-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+    .quick-btn {
+      border: 1px solid var(--gold-dim);
+      background: linear-gradient(160deg, rgba(102, 22, 40, 0.68), rgba(44, 8, 16, 0.88));
+      color: var(--cream);
+      border-radius: 14px;
+      padding: 10px 4px;
+      font-family: var(--font-sans);
+      font-size: 0.68rem;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      position: relative;
+    }
+    .quick-btn b { font-size: 1.05rem; color: var(--gold); line-height: 1; }
+    .dot-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: #e68a2e;
+      color: #fff;
+      font-size: 0.68rem;
+      font-weight: 700;
+    }
+    .quick-btn .dot-count { position: absolute; top: -5px; right: -4px; }
+
+    /* Badges */
+    .badge-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .badge.ok { background: var(--success-bg); color: var(--success-text); }
+    .badge.warn { background: var(--warn-bg); color: var(--warn-text); }
+    .badge.info { background: var(--info-bg); color: var(--info-text); }
+    .badge.danger { background: var(--danger-bg); color: var(--danger-text); }
+    .badge.neutral { background: rgba(77, 14, 28, 0.1); color: var(--burgundy); }
+
+    /* Menu editorial de serviços (SEM miniaturas) */
+    .service-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: var(--card-light);
+      color: var(--text-dark);
+      border: 1px solid rgba(77, 14, 28, 0.11);
+      border-radius: 16px;
+      padding: 15px 16px;
+      margin-bottom: 10px;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(77, 14, 28, 0.04);
+      transition: border-color 0.14s ease, background 0.14s ease, transform 0.12s ease;
+    }
+    .service-item:active { transform: scale(0.99); }
+    .service-item.selected {
+      border: 1.5px solid var(--burgundy);
+      background: #fff0ea;
+      box-shadow: 0 6px 14px rgba(77, 14, 28, 0.08);
+    }
+    .service-info { flex: 1; min-width: 0; }
+    .service-info strong {
+      display: block;
+      font-family: var(--font-serif);
+      font-size: 1.24rem;
+      font-weight: 700;
+      color: var(--burgundy);
+      line-height: 1.15;
+    }
+    .service-info span {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+    .service-side {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .service-price {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--burgundy);
+      white-space: nowrap;
+    }
+    .item-arrow { color: var(--burgundy); font-size: 1.2rem; font-weight: 600; opacity: 0.78; }
+
+    /* Botões */
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 999px;
+      padding: 12px 16px;
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: linear-gradient(90deg, #621325, #3a0914); color: var(--cream); box-shadow: 0 6px 16px rgba(61, 11, 23, 0.25); }
+    .btn-success { background: #1f6e3d; color: #fff; }
+    .btn-warn { background: #b46910; color: #fff; }
+    .btn-danger { background: var(--danger-bg); color: var(--danger-text); }
+    .btn-soft { background: var(--blush); color: var(--text-dark); }
+    .btn-gold { background: var(--gold); color: var(--burgundy); }
+    .btn-sm { padding: 8px 11px; font-size: 0.78rem; border-radius: 12px; }
+    .btn-wa { background: #1e7e46; color: #fff; }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .btn-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 10px; }
+
+    /* Stepper */
+    .stepper { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 6px 0 16px; position: relative; }
+    .stepper::before {
+      content: '';
+      position: absolute;
+      top: 10px;
+      left: 12%;
+      right: 12%;
+      height: 2px;
+      background: rgba(77, 14, 28, 0.2);
+      z-index: 0;
+    }
+    .step-dot { text-align: center; position: relative; z-index: 1; font-size: 0.68rem; color: var(--text-muted); }
+    .step-dot b {
+      display: block;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      margin: 0 auto 4px;
+      background: var(--blush);
+      border: 2px solid rgba(77, 14, 28, 0.28);
+      color: var(--text-dark);
+      font-size: 0.68rem;
+      line-height: 16px;
+    }
+    .step-dot.active b, .step-dot.done b { background: var(--burgundy); border-color: var(--burgundy); color: var(--cream); }
+    .step-dot.active { color: var(--burgundy); font-weight: 700; }
+
+    .chips-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 14px; }
+    .time-chip {
+      padding: 10px 6px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(77, 14, 28, 0.16);
+      background: var(--card-light);
+      color: var(--text-dark);
+      font-weight: 600;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+    .time-chip.selected { background: var(--burgundy); color: var(--cream); border-color: var(--burgundy); }
+
+    /* Formulários */
+    label.field-label { display: block; font-size: 0.76rem; font-weight: 600; color: var(--text-muted); margin: 11px 0 5px; }
+    input.field, select.field, textarea.field {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(77, 14, 28, 0.18);
+      background: #fff;
+      color: var(--text-dark);
+      font-family: var(--font-sans);
+      font-size: 0.94rem;
+    }
+    textarea.field { min-height: 70px; resize: vertical; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 9px 11px;
+      border-radius: 12px;
+      background: #fff;
+      border: 1px solid rgba(77, 14, 28, 0.12);
+      margin-top: 7px;
+      font-size: 0.84rem;
+      color: var(--text-dark);
+      cursor: pointer;
+    }
+    .check-row input { width: 18px; height: 18px; accent-color: var(--burgundy); flex-shrink: 0; }
+    .check-grid { display: grid; grid-template-columns: 1fr; gap: 6px; margin-top: 4px; }
+
+    /* Seções e listas clicáveis */
+    .sec-head { display: flex; justify-content: space-between; align-items: center; margin: 12px 0 8px; }
+    .sec-head h3 { font-size: 0.94rem; font-weight: 600; }
+    .sec-link { background: none; border: none; color: var(--gold); font-size: 0.78rem; cursor: pointer; }
+
+    .row-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 11px 0;
+      border: none;
+      border-bottom: 1px solid rgba(77, 14, 28, 0.1);
+      background: transparent;
+      color: var(--text-dark);
+      text-align: left;
+      cursor: pointer;
+      font-family: var(--font-sans);
+    }
+    .row-btn:last-child { border-bottom: none; padding-bottom: 2px; }
+    .row-btn:first-child { padding-top: 2px; }
+    .appt-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #8b283b, #3a0915);
+      color: var(--gold);
+      border: 1px solid rgba(230, 196, 170, 0.4);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 0.95rem;
+      flex-shrink: 0;
+    }
+    .row-main { flex: 1; min-width: 0; }
+    .row-main strong { display: block; font-size: 0.89rem; color: var(--text-dark); }
+    .row-main span { display: block; font-size: 0.76rem; color: var(--text-muted); margin-top: 1px; }
+
+    /* Agenda */
+    .week-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 12px; text-align: center; }
+    .day-pill {
+      padding: 7px 2px;
+      border-radius: 12px;
+      border: none;
+      background: transparent;
+      color: var(--text-dark);
+      cursor: pointer;
+      font-family: var(--font-sans);
+    }
+    .day-pill span { display: block; font-size: 0.67rem; color: var(--text-muted); }
+    .day-pill strong { display: block; font-size: 0.92rem; margin-top: 2px; }
+    .day-pill.active { background: var(--burgundy); color: var(--cream); }
+    .day-pill.active span { color: var(--gold); }
+
+    .timeline-item { display: grid; grid-template-columns: 48px 1fr; gap: 9px; margin-bottom: 9px; align-items: stretch; }
+    .t-hour { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); padding-top: 10px; }
+    .t-slot {
+      width: 100%;
+      border: none;
+      border-radius: 13px;
+      padding: 10px 12px;
+      background: #ecd0cb;
+      color: var(--text-dark);
+      font-family: var(--font-sans);
+      font-size: 0.81rem;
+      text-align: left;
+      cursor: pointer;
+    }
+    .t-slot.dark { background: linear-gradient(135deg, #5b1223, #3c0a15); color: var(--cream); }
+    .t-slot.pending { background: #fbe9cc; border: 1.5px dashed #b86c14; color: #543106; }
+    .t-slot.done { background: #d8efdc; color: #194d29; }
+    .t-slot.break {
+      background: repeating-linear-gradient(-45deg, #f2e4df, #f2e4df 8px, #e8d2ca 8px, #e8d2ca 16px);
+      color: var(--text-muted);
+      cursor: default;
+    }
+    .t-slot strong { display: block; font-size: 0.86rem; }
+
+    /* Estoque */
+    .inv-card {
+      background: var(--card-light);
+      color: var(--text-dark);
+      border-radius: 16px;
+      padding: 13px;
+      margin-bottom: 10px;
+      border: 1px solid rgba(77, 14, 28, 0.1);
+    }
+    .inv-card.low { border-color: #d0821e; background: #fff9ef; }
+    .inv-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .inv-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+    .qty-box { display: flex; align-items: center; gap: 8px; }
+    .qty-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid rgba(77, 14, 28, 0.2);
+      background: var(--blush);
+      color: var(--burgundy);
+      font-size: 1.15rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .qty-val { min-width: 56px; text-align: center; font-weight: 700; font-size: 0.92rem; }
+
+    /* Financeiro */
+    .tx-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 0;
+      border-bottom: 1px solid rgba(77, 14, 28, 0.09);
+      font-size: 0.82rem;
+    }
+    .tx-row:last-child { border-bottom: none; }
+    .tx-del {
+      border: none;
+      background: rgba(140, 35, 48, 0.1);
+      color: var(--danger-text);
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .bar-row { margin-bottom: 11px; }
+    .bar-meta { display: flex; justify-content: space-between; font-size: 0.81rem; font-weight: 600; margin-bottom: 5px; }
+    .bar-track { height: 7px; border-radius: 999px; background: rgba(77, 14, 28, 0.14); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #7f2538, #4d0e1c); }
+
+    /* Menu */
+    .menu-list {
+      background: rgba(60, 12, 23, 0.80);
+      border: 1px solid var(--gold-dim);
+      border-radius: 18px;
+      overflow: hidden;
+      margin-bottom: 12px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+    }
+    .menu-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 16px;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid rgba(230, 196, 170, 0.14);
+      color: var(--cream);
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      cursor: pointer;
+      text-align: left;
+    }
+    .menu-item:last-child { border-bottom: none; }
+    .menu-right { display: flex; align-items: center; gap: 8px; color: var(--gold); }
+
+    .client-hero { padding: 16px 18px 14px; display: flex; flex-direction: column; gap: 12px; }
+    .client-hero-top { display: flex; align-items: center; gap: 12px; }
+    .client-hero .appt-avatar { width: 52px; height: 52px; font-size: 1.25rem; border: 1.5px solid var(--gold); }
+
+    /* Navegação inferior */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 460px;
+      background: rgba(28, 5, 10, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid rgba(230, 196, 170, 0.24);
+      display: flex;
+      padding: 8px 6px calc(10px + env(safe-area-inset-bottom));
+      z-index: 20;
+    }
+    .nav-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: rgba(247, 235, 229, 0.56);
+      font-family: var(--font-sans);
+      font-size: 0.67rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      padding: 4px 2px;
+    }
+    .nav-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+    .nav-btn.active { color: var(--gold); font-weight: 700; }
+
+    /* Modal e toast */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 2, 4, 0.74);
+      display: grid;
+      place-items: end center;
+      z-index: 40;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 460px;
+      background: var(--cream);
+      color: var(--text-dark);
+      border-radius: 26px 26px 0 0;
+      padding: 18px 18px calc(24px + env(safe-area-inset-bottom));
+      max-height: 90dvh;
+      overflow-y: auto;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 10px; }
+    .modal-head h3 { font-family: var(--font-serif); font-size: 1.5rem; color: var(--burgundy); line-height: 1.1; }
+    .divider { height: 1px; background: rgba(77, 14, 28, 0.12); margin: 14px 0; }
+    .summary-box {
+      background: var(--card-light);
+      border: 1px solid rgba(77, 14, 28, 0.12);
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 0.83rem;
+      line-height: 1.55;
+      margin-bottom: 10px;
+    }
+    .toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--cream);
+      color: var(--burgundy);
+      font-weight: 700;
+      font-size: 0.82rem;
+      padding: 10px 18px;
+      border-radius: 999px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+      z-index: 60;
+      max-width: 90%;
+      text-align: center;
+    }
+    .empty-msg { text-align: center; padding: 22px 12px; color: var(--text-muted); font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Lírios oficiais (usando lirio-base.png nos dois cantos) -->
+    <img class="floral-decor floral-tr" src="lirio-base.png" alt="" onerror="this.classList.add('hidden')">
+    <img class="floral-decor floral-bl" src="lirio-base.png" alt="" onerror="this.classList.add('hidden')">
+
+    <!-- 1. TELA DE BOAS-VINDAS -->
+    <section id="view-welcome" class="screen no-nav">
+      <div class="welcome-wrap">
+        <div class="brand">
+          <img class="brand-logo-img" src="logo-aphelia.png" alt="Aphelia Studio" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+          <div class="hidden">
+            <svg class="brand-star" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 1L14.2 9.4L23 12L14.2 14.6L12 23L9.8 14.6L1 12L9.8 9.4L12 1Z"/>
+            </svg>
+            <div class="brand-title">Aphelia</div>
+            <div class="brand-sub">Studio</div>
+          </div>
+        </div>
+        <div class="gold-divider"></div>
+        <p class="tagline">Beleza que floresce na sua essência.</p>
+        <div class="welcome-q">
+          <h2>Bem-vinda ao seu espaço.</h2>
+          <p>Como deseja acessar?</p>
+        </div>
+        <button class="role-card" onclick="enterRole('pro')">
+          <div class="role-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+            </svg>
+          </div>
+          <div>
+            <strong>Sou profissional</strong>
+            <span>Agenda, clientes, anamnese, estoque e financeiro.</span>
+          </div>
+          <span class="role-arrow">›</span>
+        </button>
+        <button class="role-card" onclick="enterRole('client')">
+          <div class="role-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+            </svg>
+          </div>
+          <div>
+            <strong>Sou cliente</strong>
+            <span>Conheça os serviços e solicite seu horário.</span>
+          </div>
+          <span class="role-arrow">›</span>
+        </button>
+        <div class="welcome-foot">APHELIA ✦ STUDIO</div>
+      </div>
+    </section>
+
+    <!-- 2. CLIENTE: SERVIÇOS (MENU EDITORIAL SEM MINIATURAS) -->
+    <section id="view-client-home" class="screen sheet-layout hidden">
+      <div style="padding: 16px 18px 14px;">
+        <div class="brand sm" style="margin-bottom: 4px;">
+          <img class="brand-logo-img" src="logo-aphelia.png" alt="Aphelia Studio" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+          <div class="hidden">
+            <div class="brand-title">Aphelia</div>
+            <div class="brand-sub">Studio</div>
+          </div>
+        </div>
+        <p style="text-align:center; font-size:0.82rem; color:var(--cream); opacity:0.9; margin-bottom:14px;">
+          Cuidados que valorizam o que há de mais seu: você.
+        </p>
+        <div class="pill-tabs" style="margin-bottom: 2px;">
+          <button id="tab-cli-serv" class="pill-tab active" onclick="toggleClientHomeTab('servicos')">Serviços</button>
+          <button id="tab-cli-about" class="pill-tab" onclick="toggleClientHomeTab('sobre')">Sobre nós</button>
+        </div>
+      </div>
+      <div class="light-sheet">
+        <div id="client-services-panel">
+          <div id="client-services-list"></div>
+          <button class="btn btn-primary" style="margin-top: 10px;" onclick="startBooking()">Agendar agora +</button>
+        </div>
+        <div id="client-about-panel" class="hidden">
+          <h3 style="font-family:var(--font-serif); font-size:1.75rem; color:var(--burgundy); margin-bottom:8px;">Sobre a Aphelia</h3>
+          <p style="font-size:0.88rem; line-height:1.55; color:var(--text-dark); margin-bottom:12px;">
+            O <strong>Aphelia Studio</strong> foi pensado para transformar seu momento de autocuidado em uma experiência acolhedora, delicada e feita sob medida para você.
+          </p>
+          <div class="glass-card flat">
+            <strong style="display:block; margin-bottom:4px;">Especialidades</strong>
+            <span style="font-size:0.82rem; color:var(--text-muted); line-height:1.5;">
+              Alongamento em fibra de vidro, esmaltação em gel, manicure, nail art e SPA dos pés com atendimento focado em durabilidade e saúde das unhas.
+            </span>
+          </div>
+          <button class="btn btn-primary" onclick="startBooking()">Solicitar horário →</button>
+          <button class="btn btn-soft" style="margin-top:8px;" onclick="showView('view-welcome')">Voltar ao início</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. CLIENTE: AGENDAMENTO (4 ETAPAS) -->
+    <section id="view-client-book" class="screen sheet-layout hidden">
+      <div style="padding: 16px 18px 10px; display:flex; align-items:center; justify-content:space-between;">
+        <button class="icon-btn plain" onclick="bookingBack()">←</button>
+        <h1 style="font-family:var(--font-serif); font-size:1.75rem;">Agendamento</h1>
+        <span style="width:38px;"></span>
+      </div>
+      <div class="light-sheet">
+        <div class="stepper" id="book-stepper">
+          <div class="step-dot active" data-step="1"><b>1</b>Serviço</div>
+          <div class="step-dot" data-step="2"><b>2</b>Data</div>
+          <div class="step-dot" data-step="3"><b>3</b>Horário</div>
+          <div class="step-dot" data-step="4"><b>4</b>Confirmar</div>
+        </div>
+        <div id="booking-step-body"></div>
+      </div>
+    </section>
+
+    <!-- 4. CLIENTE: MEUS AGENDAMENTOS -->
+    <section id="view-client-appointments" class="screen hidden">
+      <div class="top-bar">
+        <div>
+          <h1>Meus Agendamentos</h1>
+          <div class="top-sub">Acompanhe aprovações e sinal</div>
+        </div>
+      </div>
+      <div class="pill-tabs">
+        <button id="tab-appt-next" class="pill-tab active" onclick="toggleApptTab('next')">Próximos</button>
+        <button id="tab-appt-hist" class="pill-tab" onclick="toggleApptTab('hist')">Histórico</button>
+      </div>
+      <div id="client-appts-list"></div>
+      <div id="client-next-banner" class="glass-card" style="text-align:center; font-size:0.84rem; margin-top:12px;"></div>
+    </section>
+
+    <!-- 5. CLIENTE: PERFIL -->
+    <section id="view-client-profile" class="screen hidden">
+      <div class="top-bar">
+        <div>
+          <h1 id="profile-greeting">Olá! ♡</h1>
+          <div class="top-sub">Que bom ter você por aqui.</div>
+        </div>
+      </div>
+      <div class="dark-card" style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <div class="stat-label">Seus pontos</div>
+          <div class="stat-val" id="profile-points">0 pts</div>
+          <div style="font-size:0.75rem; opacity:0.82; margin-top:2px;">Ganhe pontos a cada atendimento concluído!</div>
+        </div>
+        <div style="font-size:2rem;">🎁</div>
+      </div>
+      <div class="dark-card">
+        <strong style="display:block; font-size:0.95rem; margin-bottom:4px;">Indique e ganhe ♡</strong>
+        <span style="font-size:0.8rem; color:#ebd5ca; opacity:0.9;">Indique 4 clientes e ganhe um procedimento especial!</span>
+      </div>
+      <div class="menu-list">
+        <button class="menu-item" onclick="toggleApptTab('hist'); showView('view-client-appointments')"><span>Meu histórico</span><span class="menu-right">›</span></button>
+        <button class="menu-item" onclick="openProfileEdit()"><span>Minhas preferências</span><span class="menu-right">›</span></button>
+        <button class="menu-item" onclick="openInfoModal('Orientações e cuidados', 'Evite usar as unhas como ferramentas, hidrate as cutículas diariamente e realize a manutenção entre 15 e 21 dias para manter o alongamento impecável.')"><span>Orientações e cuidados</span><span class="menu-right">›</span></button>
+        <button class="menu-item" onclick="toggleClientHomeTab('sobre'); showView('view-client-home')"><span>Sobre a Aphelia</span><span class="menu-right">›</span></button>
+        <button class="menu-item" onclick="contactAphelia()"><span>Fale conosco</span><span class="menu-right">›</span></button>
+        <button class="menu-item" onclick="showView('view-welcome')"><span>Trocar acesso (Profissional / Cliente)</span><span class="menu-right">›</span></button>
+      </div>
+    </section>
+
+    <!-- 6. PROFISSIONAL: INÍCIO -->
+    <section id="view-pro-home" class="screen hidden">
+      <div class="top-bar">
+        <div>
+          <h1>Olá, Ingrid!</h1>
+          <div class="top-sub">Painel do Aphelia Studio ♡</div>
+        </div>
+        <button class="icon-btn" onclick="openSettingsModal()" title="Configurações">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+
+      <button id="pro-pending-banner" class="alert-banner hidden" onclick="openAgendaTab('sol')">
+        <div>
+          <strong id="pro-pending-title">Solicitações pendentes</strong>
+          <span>Toque para aprovar e confirmar o sinal</span>
+        </div>
+        <span style="font-size:1.3rem;">›</span>
+      </button>
+
+      <div class="glass-card">
+        <div class="stat-label">Seu faturamento registrado</div>
+        <div style="display:flex; align-items:center; justify-content:space-between;">
+          <span class="stat-val" id="pro-rev-val">R$ 0,00</span>
+          <svg width="68" height="34" viewBox="0 0 70 36">
+            <rect x="4" y="20" width="8" height="14" rx="2" fill="#c99ca0"/>
+            <rect x="18" y="15" width="8" height="19" rx="2" fill="#b4757d"/>
+            <rect x="32" y="18" width="8" height="16" rx="2" fill="#9c4f5c"/>
+            <rect x="46" y="10" width="8" height="24" rx="2" fill="#772636"/>
+            <rect x="60" y="4" width="8" height="30" rx="2" fill="#4d0e1c"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="dark-card" style="margin-bottom:0; padding:12px;">
+          <div class="stat-label">Lucro líquido</div>
+          <div class="stat-val xs" id="pro-profit-val">R$ 0</div>
+        </div>
+        <div class="dark-card" style="margin-bottom:0; padding:12px;">
+          <div class="stat-label">Ativos</div>
+          <div class="stat-val sm" id="pro-count-val">0</div>
+        </div>
+        <div class="dark-card" style="margin-bottom:0; padding:12px; cursor:pointer;" onclick="showView('view-pro-inventory')">
+          <div class="stat-label">Est. baixo</div>
+          <div class="stat-val sm" id="pro-lowstock-val">0</div>
+        </div>
+      </div>
+
+      <div class="quick-grid">
+        <button class="quick-btn" onclick="openNewApptModal()"><b>+</b><span>Agendar</span></button>
+        <button class="quick-btn" onclick="openAgendaTab('sol')"><b>✓</b><span>Aprovar</span><span id="quick-sol-badge" class="dot-count hidden">0</span></button>
+        <button class="quick-btn" onclick="showView('view-pro-inventory')"><b>◫</b><span>Estoque</span><span id="quick-inv-badge" class="dot-count hidden">0</span></button>
+        <button class="quick-btn" onclick="openNewClientModal()"><b>☺</b><span>+ Cliente</span></button>
+      </div>
+
+      <div class="sec-head">
+        <h3>Próximos atendimentos</h3>
+        <button class="sec-link" onclick="openAgendaTab('dia')">Ver agenda ›</button>
+      </div>
+      <div class="glass-card" id="pro-next-list"></div>
+      <button class="btn btn-primary" onclick="openAgendaTab('dia')">Abrir minha agenda →</button>
+    </section>
+
+    <!-- 7. PROFISSIONAL: AGENDA & SOLICITAÇÕES -->
+    <section id="view-pro-agenda" class="screen sheet-layout hidden">
+      <div style="padding: 18px 18px 12px;">
+        <h1 style="font-family:var(--font-serif); font-size:1.95rem; margin-bottom:12px;">Agenda</h1>
+        <div class="pill-tabs" style="margin-bottom:2px;">
+          <button id="agenda-tab-dia" class="pill-tab active" onclick="openAgendaTab('dia')">Dia</button>
+          <button id="agenda-tab-sol" class="pill-tab" onclick="openAgendaTab('sol')">Solicitações <span id="agenda-pending-badge" class="dot-count hidden">0</span></button>
+          <button id="agenda-tab-todos" class="pill-tab" onclick="openAgendaTab('todos')">Todos</button>
+        </div>
+      </div>
+      <div class="light-sheet">
+        <div id="agenda-body"></div>
+        <button class="btn btn-primary" style="margin-top: 14px;" onclick="openNewApptModal()">Novo agendamento +</button>
+      </div>
+    </section>
+
+    <!-- 8. PROFISSIONAL: CLIENTES -->
+    <section id="view-pro-clients" class="screen hidden">
+      <div class="top-bar">
+        <div>
+          <h1>Clientes</h1>
+          <div class="top-sub">Toque em uma cliente para abrir a ficha</div>
+        </div>
+        <button class="btn btn-gold btn-sm" style="width:auto;" onclick="openNewClientModal()">+ Nova</button>
+      </div>
+      <input id="client-search" class="field" type="search" placeholder="Buscar por nome ou telefone..." style="margin-bottom:10px;" oninput="renderProClientsList()">
+      <div class="chip-scroll">
+        <button id="cli-filter-all" class="filter-chip active" onclick="setClientFilter('all')">Todas</button>
+        <button id="cli-filter-pend" class="filter-chip" onclick="setClientFilter('pend')">Anamnese pendente</button>
+        <button id="cli-filter-ok" class="filter-chip" onclick="setClientFilter('ok')">Anamnese OK</button>
+      </div>
+      <div class="glass-card" id="pro-clients-list"></div>
+    </section>
+
+    <!-- 8B. PROFISSIONAL: FICHA DA CLIENTE -->
+    <section id="view-pro-client-detail" class="screen sheet-layout hidden">
+      <div class="client-hero">
+        <div class="client-hero-top">
+          <button class="icon-btn plain" onclick="showView('view-pro-clients')">←</button>
+          <div class="appt-avatar" id="cd-avatar">C</div>
+          <div style="flex:1; min-width:0;">
+            <h1 id="cd-name" style="font-family:var(--font-serif); font-size:1.75rem; line-height:1.05;">Cliente</h1>
+            <div class="badge-row" id="cd-badges"></div>
+          </div>
+        </div>
+        <div class="grid-3" id="cd-stats" style="margin-bottom:0;"></div>
+        <div class="btn-row" style="margin-top:0;">
+          <button class="btn btn-gold btn-sm" onclick="openNewApptModal(selectedClientId)">+ Novo agendamento</button>
+          <button id="cd-wa-btn" class="btn btn-wa btn-sm" onclick="messageSelectedClient()">WhatsApp</button>
+        </div>
+      </div>
+      <div class="light-sheet">
+        <div class="pill-tabs light">
+          <button id="cd-tab-dados" class="pill-tab active" onclick="switchClientDetailTab('dados')">Dados</button>
+          <button id="cd-tab-anamnese" class="pill-tab" onclick="switchClientDetailTab('anamnese')">Anamnese</button>
+          <button id="cd-tab-hist" class="pill-tab" onclick="switchClientDetailTab('hist')">Histórico</button>
+        </div>
+        <div id="cd-body"></div>
+      </div>
+    </section>
+
+    <!-- 9. PROFISSIONAL: ESTOQUE -->
+    <section id="view-pro-inventory" class="screen sheet-layout hidden">
+      <div style="padding: 18px 18px 14px;">
+        <div class="top-bar" style="margin-bottom:10px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <button class="icon-btn plain" onclick="showView('view-pro-home')">←</button>
+            <div>
+              <h1>Estoque</h1>
+              <div class="top-sub">Controle de materiais do estúdio</div>
+            </div>
+          </div>
+          <button class="btn btn-gold btn-sm" style="width:auto;" onclick="openInventoryModal()">+ Item</button>
+        </div>
+        <div class="grid-3" style="margin-bottom:0;">
+          <div class="dark-card" style="margin-bottom:0; padding:10px;">
+            <div class="stat-label">Itens</div>
+            <div class="stat-val sm" id="inv-total-val">0</div>
+          </div>
+          <div class="dark-card" style="margin-bottom:0; padding:10px;">
+            <div class="stat-label">Baixo</div>
+            <div class="stat-val sm" id="inv-low-val">0</div>
+          </div>
+          <div class="dark-card" style="margin-bottom:0; padding:10px;">
+            <div class="stat-label">Investido</div>
+            <div class="stat-val xs" id="inv-money-val">R$ 0</div>
+          </div>
+        </div>
+      </div>
+      <div class="light-sheet">
+        <div class="chip-scroll" id="inv-cats"></div>
+        <div id="inv-list"></div>
+      </div>
+    </section>
+
+    <!-- 10. PROFISSIONAL: FINANCEIRO (COM GRÁFICO DE LINHA DINÂMICO) -->
+    <section id="view-pro-finance" class="screen hidden">
+      <div class="top-bar">
+        <div>
+          <h1>Financeiro</h1>
+          <div class="top-sub">Sinais, atendimentos e despesas</div>
+        </div>
+      </div>
+      <div class="glass-card">
+        <div class="stat-label">Faturamento total</div>
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:2px;">
+          <span class="stat-val" id="fin-rev-val">R$ 0,00</span>
+        </div>
+        <div id="fin-line-chart" style="margin:6px 0 8px;"></div>
+        <div class="grid-2" style="margin:6px 0 0;">
+          <div style="background:rgba(77,14,28,0.06); padding:10px; border-radius:12px;">
+            <div class="stat-label">Despesas</div>
+            <strong id="fin-exp-val" style="font-size:1rem;">R$ 0,00</strong>
+          </div>
+          <div style="background:rgba(31,96,51,0.1); padding:10px; border-radius:12px;">
+            <div class="stat-label">Lucro líquido</div>
+            <strong id="fin-prof-val" style="font-size:1rem; color:var(--success-text);">R$ 0,00</strong>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-soft btn-sm" onclick="openTxModal('out')">− Lançar despesa</button>
+          <button class="btn btn-primary btn-sm" onclick="openTxModal('in')">+ Lançar receita</button>
+        </div>
+      </div>
+
+      <div class="glass-card">
+        <strong style="display:block; font-size:0.9rem; margin-bottom:10px;">Serviços mais realizados</strong>
+        <div id="fin-top-services"></div>
+      </div>
+
+      <div class="glass-card">
+        <strong style="display:block; font-size:0.9rem; margin-bottom:8px;">Movimentações registradas</strong>
+        <div id="fin-tx-list"></div>
+      </div>
+    </section>
+
+    <!-- 11. PROFISSIONAL: MAIS -->
+    <section id="view-pro-more" class="screen hidden">
+      <div class="top-bar"><h1>Mais opções</h1></div>
+      <div class="menu-list">
+        <button class="menu-item" onclick="showView('view-pro-inventory')">
+          <span>Estoque de materiais</span>
+          <span class="menu-right"><span id="more-inv-badge" class="dot-count hidden">0</span>›</span>
+        </button>
+        <button class="menu-item" onclick="openAgendaTab('sol')">
+          <span>Solicitações pendentes</span>
+          <span class="menu-right"><span id="more-pending-badge" class="dot-count hidden">0</span>›</span>
+        </button>
+        <button class="menu-item" onclick="setClientFilter('pend'); showView('view-pro-clients')">
+          <span>Fichas de anamnese pendentes</span>
+          <span class="menu-right"><span id="more-anam-badge" class="dot-count hidden">0</span>›</span>
+        </button>
+        <button class="menu-item" onclick="openSettingsModal()">
+          <span>Configurações (WhatsApp e sinal)</span>
+          <span class="menu-right">›</span>
+        </button>
+      </div>
+      <div class="menu-list">
+        <button class="menu-item" onclick="enterRole('client')"><span>Visualizar como cliente</span><span class="menu-right">›</span></button>
+        <button class="menu-item" onclick="showView('view-welcome')"><span>Voltar à tela inicial</span><span class="menu-right">›</span></button>
+        <button class="menu-item" onclick="askResetDemo()"><span>Restaurar dados de exemplo</span><span class="menu-right">›</span></button>
+      </div>
+    </section>
+
+    <!-- NAVEGAÇÃO INFERIOR: CLIENTE -->
+    <nav id="nav-client" class="bottom-nav hidden">
+      <button class="nav-btn active" data-view="view-client-home" onclick="showView('view-client-home')">
+        <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+        <span>Início</span>
+      </button>
+      <button class="nav-btn" data-view="view-client-book" onclick="startBooking()">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        <span>Agendar</span>
+      </button>
+      <button class="nav-btn" data-view="view-client-appointments" onclick="showView('view-client-appointments')">
+        <svg viewBox="0 0 24 24"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/></svg>
+        <span>Histórico</span>
+      </button>
+      <button class="nav-btn" data-view="view-client-profile" onclick="showView('view-client-profile')">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+        <span>Perfil</span>
+      </button>
+    </nav>
+
+    <!-- NAVEGAÇÃO INFERIOR: PROFISSIONAL -->
+    <nav id="nav-pro" class="bottom-nav hidden">
+      <button class="nav-btn active" data-view="view-pro-home" onclick="showView('view-pro-home')">
+        <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+        <span>Início</span>
+      </button>
+      <button class="nav-btn" data-view="view-pro-agenda" onclick="openAgendaTab(agendaMode)">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        <span>Agenda</span>
+      </button>
+      <button class="nav-btn" data-view="view-pro-clients" onclick="showView('view-pro-clients')">
+        <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 2.9-6 6.5-6s6.5 2.5 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.4 0 4.5 1.8 4.5 4.5"/></svg>
+        <span>Clientes</span>
+      </button>
+      <button class="nav-btn" data-view="view-pro-finance" onclick="showView('view-pro-finance')">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5c0-1 1.1-1.8 2.5-1.8s2.5.8 2.5 1.8-1 1.6-2.5 2-2.5 1-2.5 2 1.1 1.8 2.5 1.8 2.5-.8 2.5-1.8"/></svg>
+        <span>Financeiro</span>
+      </button>
+      <button class="nav-btn" data-view="view-pro-more" onclick="showView('view-pro-more')">
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <span>Mais</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL -->
+  <div id="modal-overlay" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal()">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="modal-title"></h3>
+        <button class="icon-btn plain" style="color:var(--burgundy);" onclick="closeModal()">✕</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const STORAGE_KEY_V2 = 'aphelia_studio_v2';
+    const STORAGE_KEY_V1 = 'aphelia_studio_v1';
+
+    const TIME_SLOTS = ['09:00', '10:30', '14:00', '15:30', '17:00'];
+    const MONTHS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+    const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+    const PAY_METHODS = ['Pix', 'Dinheiro', 'Cartão de débito', 'Cartão de crédito'];
+    const INV_CATEGORIES = ['Géis & Bases', 'Fibra & Moldes', 'Preparadores', 'Descartáveis', 'Decoração', 'Outros'];
+    const ANAM_HEALTH_OPTS = ['Diabetes', 'Problemas circulatórios', 'Gestante ou lactante', 'Alteração na tireoide', 'Uso de anticoagulante / Roacutan'];
+    const ANAM_NAIL_OPTS = ['Frágeis ou quebradiças', 'Descamando', 'Roídas (onicofagia)', 'Oleosas', 'Micose ou alterações', 'Sensibilidade ou dor'];
+
+    const SERVICES = [
+      { id: 'manicure', name: 'Manicure', desc: 'Cutilagem e esmaltação', price: 60, priceLabel: 'R$ 60,00' },
+      { id: 'esmalte-gel', name: 'Esmaltação em gel', desc: 'Brilho e durabilidade', price: 90, priceLabel: 'R$ 90,00' },
+      { id: 'alongamento', name: 'Alongamento', desc: 'Beleza e resistência', price: 140, priceLabel: 'R$ 140,00' },
+      { id: 'manutencao-gel', name: 'Manutenção em gel', desc: 'Reposição e acabamento', price: 90, priceLabel: 'R$ 90,00' },
+      { id: 'nail-art', name: 'Nail Art', desc: 'Arte em cada detalhe', price: 20, priceLabel: 'R$ 20,00 +' },
+      { id: 'spa-pes', name: 'SPA dos pés', desc: 'Relaxamento e cuidado', price: 70, priceLabel: 'R$ 70,00' }
+    ];
+
+    let __uidSeq = 0;
+    function uid(prefix) { return `${prefix}_${Date.now()}_${++__uidSeq}`; }
+
+    function isoOffset(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function fmtDateShort(iso) {
+      if (!iso || !iso.includes('-')) return '-';
+      const [, m, d] = iso.split('-');
+      return `${Number(d)} de ${MONTHS[Number(m) - 1]}`;
+    }
+
+    function fmtDateSlash(iso) {
+      if (!iso || !iso.includes('-')) return '-';
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function fmtBRL(n) {
+      return Number(n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function fmtBRLShort(n) {
+      const val = Number(n || 0);
+      return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: val % 1 === 0 ? 0 : 2 });
+    }
+
+    function esc(str) {
+      return String(str == null ? '' : str).replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function norm(str) {
+      return String(str || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function cleanPhone(p) {
+      const d = String(p || '').replace(/\D/g, '');
+      if (!d) return '';
+      if (d.length === 10 || d.length === 11) return '55' + d;
+      return d;
+    }
+
+    function emptyAnamnesis() {
+      return {
+        filled: false, updatedAt: '', allergies: '', hypoallergenic: false,
+        health: [], nails: [], shape: 'Amendoada', length: 'Médio',
+        stylePref: '', handUse: '', photoConsent: 'Sim', notes: ''
+      };
+    }
+
+    function defaultState() {
+      return {
+        settings: { whatsapp: '', depositPercent: 30 },
+        clientName: '',
+        clientPhone: '',
+        points: 20,
+        clients: [
+          {
+            id: 'c_juliana', name: 'Juliana', phone: '', instagram: '@juliana', birthday: '',
+            origin: 'Instagram', points: 40, notes: 'Gosta de tons claros e delicados.',
+            anamnesis: {
+              filled: true, updatedAt: isoOffset(-15), allergies: 'Nenhuma relatada',
+              hypoallergenic: false, health: [], nails: ['Frágeis ou quebradiças'],
+              shape: 'Amendoada', length: 'Médio', stylePref: 'Nude, francesinha e brilho sutil',
+              handUse: 'Trabalho em escritório', photoConsent: 'Sim', notes: 'Manutenção a cada 18 dias.'
+            }
+          },
+          { id: 'c_beatriz', name: 'Beatriz', phone: '', instagram: '@beatriz', birthday: '', origin: 'Indicação', points: 30, notes: 'Prefere horários no fim da tarde.', anamnesis: emptyAnamnesis() },
+          { id: 'c_camila', name: 'Camila', phone: '', instagram: '', birthday: '', origin: 'Instagram', points: 20, notes: '', anamnesis: emptyAnamnesis() },
+          { id: 'c_amanda', name: 'Amanda', phone: '', instagram: '', birthday: '', origin: 'WhatsApp', points: 0, notes: 'Solicitou horário pelo app.', anamnesis: emptyAnamnesis() }
+        ],
+        appointments: [
+          { id: 'a_1', owner: 'pro', clientId: 'c_amanda', client: 'Amanda', service: 'Alongamento', date: isoOffset(1), time: '10:30', price: 140, depositAmount: 42, depositPaid: false, depositMethod: '', paymentMethod: '', status: 'Pendente', notes: 'Primeira vez no estúdio — confirmar disponibilidade.' },
+          { id: 'a_2', owner: 'pro', clientId: 'c_juliana', client: 'Juliana', service: 'Manutenção em gel', date: isoOffset(0), time: '14:30', price: 90, depositAmount: 27, depositPaid: true, depositMethod: 'Pix', paymentMethod: '', status: 'Confirmado', notes: 'Formato amendoado.' },
+          { id: 'a_3', owner: 'pro', clientId: 'c_beatriz', client: 'Beatriz', service: 'Alongamento', date: isoOffset(0), time: '17:00', price: 140, depositAmount: 42, depositPaid: false, depositMethod: '', paymentMethod: '', status: 'Confirmado', notes: '' },
+          { id: 'a_4', owner: 'pro', clientId: 'c_camila', client: 'Camila', service: 'Esmaltação em gel', date: isoOffset(-3), time: '14:00', price: 90, depositAmount: 27, depositPaid: true, depositMethod: 'Pix', paymentMethod: 'Pix', status: 'Concluído', completedAt: isoOffset(-3), finalRemaining: 63, notes: 'Cor bordô.' },
+          { id: 'a_5', owner: 'client', clientId: 'c_juliana', client: 'Juliana', service: 'Manutenção em gel', date: isoOffset(2), time: '15:30', price: 90, depositAmount: 27, depositPaid: false, depositMethod: '', paymentMethod: '', status: 'Pendente', notes: '' }
+        ],
+        inventory: [
+          { id: 'i_1', name: 'Gel construtor nude', category: 'Géis & Bases', qty: 2, minQty: 2, unit: 'pote', cost: 48, notes: 'Conferir validade' },
+          { id: 'i_2', name: 'Fibra de vidro (rolo)', category: 'Fibra & Moldes', qty: 1, minQty: 2, unit: 'rolo', cost: 35, notes: 'Repor essa semana' },
+          { id: 'i_3', name: 'Top Coat brilho', category: 'Géis & Bases', qty: 3, minQty: 1, unit: 'frasco', cost: 32, notes: '' },
+          { id: 'i_4', name: 'Prep / Higienizador', category: 'Preparadores', qty: 1, minQty: 1, unit: 'frasco', cost: 22, notes: '' },
+          { id: 'i_5', name: 'Primer adesivador', category: 'Preparadores', qty: 2, minQty: 1, unit: 'frasco', cost: 24, notes: '' },
+          { id: 'i_6', name: 'Lixas descartáveis 100/180', category: 'Descartáveis', qty: 18, minQty: 10, unit: 'un', cost: 1.5, notes: '' },
+          { id: 'i_7', name: 'Óleo de cutícula', category: 'Outros', qty: 2, minQty: 1, unit: 'frasco', cost: 18, notes: '' }
+        ],
+        transactions: [
+          { id: 't_1', type: 'in', kind: 'deposit', apptId: 'a_4', title: 'Sinal: Camila • Esmaltação em gel', amount: 27, method: 'Pix', date: isoOffset(-6) },
+          { id: 't_2', type: 'in', kind: 'completion', apptId: 'a_4', title: 'Atendimento: Camila • Esmaltação em gel', amount: 63, method: 'Pix', date: isoOffset(-3) },
+          { id: 't_3', type: 'in', kind: 'deposit', apptId: 'a_2', title: 'Sinal: Juliana • Manutenção em gel', amount: 27, method: 'Pix', date: isoOffset(-1) },
+          { id: 't_4', type: 'in', kind: 'manual', title: 'Atendimentos anteriores do mês', amount: 1120, method: 'Pix', date: isoOffset(-10) },
+          { id: 't_5', type: 'out', kind: 'stock', title: 'Reposição de géis e preparadores', amount: 240, method: 'Pix', date: isoOffset(-12) },
+          { id: 't_6', type: 'out', kind: 'manual', title: 'Descartáveis e higienização', amount: 85, method: 'Pix', date: isoOffset(-8) }
+        ],
+        serviceCounts: { 'Alongamento': 6, 'Manutenção em gel': 5, 'Esmaltação em gel': 4, 'SPA dos pés': 2, 'Manicure': 2 }
+      };
+    }
+
+    function migrateFromV1(v1) {
+      const fresh = defaultState();
+      const clientsMap = {};
+      const clients = [];
+      (v1.appointments || []).forEach(a => {
+        const key = norm(a.client || 'Cliente');
+        if (!clientsMap[key]) {
+          const c = { id: uid('c'), name: a.client || 'Cliente', phone: '', instagram: '', birthday: '', origin: '', points: 0, notes: '', anamnesis: emptyAnamnesis() };
+          clientsMap[key] = c;
+          clients.push(c);
+        }
+      });
+      const appts = (v1.appointments || []).map(a => {
+        const c = clientsMap[norm(a.client || 'Cliente')];
+        return {
+          id: String(a.id || uid('a')), owner: a.owner || 'pro', clientId: c ? c.id : '',
+          client: a.client || 'Cliente', service: a.service || 'Alongamento',
+          date: a.date || isoOffset(0), time: a.time || '14:00', price: Number(a.price || 0),
+          depositAmount: Math.round(Number(a.price || 0) * 0.3), depositPaid: false,
+          depositMethod: '', paymentMethod: '', status: a.status || 'Confirmado', notes: ''
+        };
+      });
+      return {
+        settings: fresh.settings,
+        clientName: v1.clientName || '',
+        clientPhone: '',
+        points: Number(v1.points || 0),
+        clients: clients.length ? clients : fresh.clients,
+        appointments: appts,
+        inventory: fresh.inventory,
+        transactions: (v1.transactions || []).map(t => ({
+          id: String(t.id || uid('t')), type: t.type, kind: 'manual',
+          title: t.title, amount: Number(t.amount || 0), method: '', date: isoOffset(0)
+        })),
+        serviceCounts: v1.serviceCounts || fresh.serviceCounts
+      };
+    }
+
+    function loadState() {
+      try {
+        const rawV2 = localStorage.getItem(STORAGE_KEY_V2);
+        if (rawV2) {
+          const s = JSON.parse(rawV2);
+          s.settings = Object.assign({ whatsapp: '', depositPercent: 30 }, s.settings || {});
+          s.clients = Array.isArray(s.clients) ? s.clients : [];
+          s.appointments = Array.isArray(s.appointments) ? s.appointments : [];
+          s.inventory = Array.isArray(s.inventory) ? s.inventory : [];
+          s.transactions = Array.isArray(s.transactions) ? s.transactions : [];
+          s.serviceCounts = s.serviceCounts || {};
+          return s;
+        }
+        const rawV1 = localStorage.getItem(STORAGE_KEY_V1);
+        if (rawV1) {
+          const migrated = migrateFromV1(JSON.parse(rawV1));
+          localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(migrated));
+          return migrated;
+        }
+      } catch (e) {}
+      return defaultState();
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(state)); } catch (e) {}
+    }
+
+    let state = loadState();
+    let currentView = 'view-welcome';
+    let apptTab = 'next';
+    let agendaMode = 'dia';
+    let agendaAllFilter = 'Todos';
+    let selectedAgendaDate = isoOffset(0);
+    let clientFilter = 'all';
+    let selectedClientId = null;
+    let clientDetailTab = 'dados';
+    let invCategory = 'Todos';
+    let booking = { step: 1, serviceId: 'alongamento', date: isoOffset(1), time: '14:00', name: '', phone: '' };
+    let __confirmCb = null;
+
+    /* ---- UTILITÁRIOS ---- */
+    function getClientById(id) { return state.clients.find(c => c.id === id); }
+
+    function ensureClient(name, phone) {
+      const cleanName = String(name || 'Cliente').trim() || 'Cliente';
+      const n = norm(cleanName);
+      let c = state.clients.find(x => norm(x.name) === n);
+      if (!c) {
+        c = { id: uid('c'), name: cleanName, phone: phone || '', instagram: '', birthday: '', origin: 'App', points: 0, notes: '', anamnesis: emptyAnamnesis() };
+        state.clients.unshift(c);
+      } else if (phone && !c.phone) {
+        c.phone = phone;
+      }
+      return c;
+    }
+
+    function getClientAppts(client) {
+      const n = norm(client.name);
+      return state.appointments
+        .filter(a => a.clientId === client.id || norm(a.client) === n)
+        .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+    }
+
+    function getApptDepositPaid(a) { return a.depositPaid ? Number(a.depositAmount || 0) : 0; }
+    function getApptRemaining(a) { return Math.max(0, Number(a.price || 0) - getApptDepositPaid(a)); }
+    function isLowStock(i) { return Number(i.qty) <= Number(i.minQty); }
+
+    function statusBadge(status) {
+      if (status === 'Confirmado') return '<span class="badge ok">Confirmado</span>';
+      if (status === 'Pendente') return '<span class="badge warn">Pendente</span>';
+      if (status === 'Concluído') return '<span class="badge info">Concluído</span>';
+      if (status === 'Recusado') return '<span class="badge danger">Recusado</span>';
+      if (status === 'Cancelado') return '<span class="badge danger">Cancelado</span>';
+      return `<span class="badge neutral">${esc(status)}</span>`;
+    }
+
+    function depositBadge(a) {
+      if (a.depositPaid) return `<span class="badge ok">Sinal pago ${fmtBRLShort(a.depositAmount)}</span>`;
+      if (Number(a.depositAmount) > 0 && (a.status === 'Pendente' || a.status === 'Confirmado')) {
+        return `<span class="badge warn">Sinal pend. ${fmtBRLShort(a.depositAmount)}</span>`;
+      }
+      return '';
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.add('hidden'), 2700);
+    }
+
+    function openModal(title, html) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = html;
+      document.getElementById('modal-overlay').classList.remove('hidden');
+    }
+    function closeModal() { document.getElementById('modal-overlay').classList.add('hidden'); }
+    function openInfoModal(title, text) {
+      openModal(title, `<p style="font-size:0.88rem; line-height:1.55;">${esc(text)}</p><button class="btn btn-primary" style="margin-top:14px;" onclick="closeModal()">Entendi</button>`);
+    }
+    function openConfirmModal(title, text, btnLabel, cb) {
+      __confirmCb = cb;
+      openModal(title, `
+        <p style="font-size:0.88rem; line-height:1.55; margin-bottom:14px;">${esc(text)}</p>
+        <div class="btn-row">
+          <button class="btn btn-soft btn-sm" onclick="closeModal()">Cancelar</button>
+          <button class="btn btn-danger btn-sm" onclick="runConfirm()">${esc(btnLabel || 'Confirmar')}</button>
+        </div>
+      `);
+    }
+    function runConfirm() {
+      const fn = __confirmCb;
+      __confirmCb = null;
+      closeModal();
+      if (fn) fn();
+    }
+
+    function setBadge(id, count) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = count;
+      el.classList.toggle('hidden', count <= 0);
+    }
+
+    function showView(viewId) {
+      currentView = viewId;
+      document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+      document.getElementById(viewId).classList.remove('hidden');
+
+      const isClient = viewId.startsWith('view-client-');
+      const isPro = viewId.startsWith('view-pro-');
+      document.getElementById('nav-client').classList.toggle('hidden', !isClient);
+      document.getElementById('nav-pro').classList.toggle('hidden', !isPro);
+
+      if (isClient) {
+        document.querySelectorAll('#nav-client .nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === viewId));
+      } else if (isPro) {
+        const navKey = viewId === 'view-pro-client-detail' ? 'view-pro-clients'
+          : viewId === 'view-pro-inventory' ? 'view-pro-more' : viewId;
+        document.querySelectorAll('#nav-pro .nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === navKey));
+      }
+
+      refreshCurrentView();
+      window.scrollTo(0, 0);
+    }
+
+    function refreshCurrentView() {
+      if (currentView === 'view-client-home') renderClientServices();
+      if (currentView === 'view-client-appointments') renderClientAppointments();
+      if (currentView === 'view-client-profile') renderClientProfile();
+      if (currentView === 'view-pro-home') renderProHome();
+      if (currentView === 'view-pro-agenda') renderProAgenda();
+      if (currentView === 'view-pro-clients') renderProClients();
+      if (currentView === 'view-pro-client-detail') renderClientDetail();
+      if (currentView === 'view-pro-inventory') renderProInventory();
+      if (currentView === 'view-pro-finance') renderProFinance();
+      if (currentView === 'view-pro-more') renderProMoreBadges();
+    }
+
+    function enterRole(role) {
+      showView(role === 'pro' ? 'view-pro-home' : 'view-client-home');
+    }
+
+    /* ================= ÁREA DA CLIENTE ================= */
+    function toggleClientHomeTab(tab) {
+      document.getElementById('tab-cli-serv').classList.toggle('active', tab === 'servicos');
+      document.getElementById('tab-cli-about').classList.toggle('active', tab === 'sobre');
+      document.getElementById('client-services-panel').classList.toggle('hidden', tab !== 'servicos');
+      document.getElementById('client-about-panel').classList.toggle('hidden', tab !== 'sobre');
+    }
+
+    function renderClientServices() {
+      document.getElementById('client-services-list').innerHTML = SERVICES.map(s => `
+        <button class="service-item" onclick="startBooking('${s.id}')">
+          <div class="service-info">
+            <strong>${esc(s.name)}</strong>
+            <span>${esc(s.desc)}</span>
+          </div>
+          <div class="service-side">
+            <span class="service-price">${esc(s.priceLabel)}</span>
+            <span class="item-arrow">›</span>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    function startBooking(serviceId) {
+      booking = {
+        step: 1,
+        serviceId: serviceId || booking.serviceId || 'alongamento',
+        date: isoOffset(1),
+        time: '14:00',
+        name: state.clientName || '',
+        phone: state.clientPhone || ''
+      };
+      showView('view-client-book');
+      renderBookingStep();
+    }
+
+    function bookingBack() {
+      if (booking.step > 1) { booking.step -= 1; renderBookingStep(); }
+      else showView('view-client-home');
+    }
+
+    function renderBookingStep() {
+      document.querySelectorAll('#book-stepper .step-dot').forEach(el => {
+        const n = Number(el.dataset.step);
+        el.classList.toggle('active', n === booking.step);
+        el.classList.toggle('done', n < booking.step);
+      });
+      const body = document.getElementById('booking-step-body');
+      const svc = SERVICES.find(s => s.id === booking.serviceId) || SERVICES[0];
+      const depPct = Number(state.settings.depositPercent || 0);
+      const depVal = Math.round(svc.price * depPct / 100);
+
+      if (booking.step === 1) {
+        body.innerHTML = `
+          <h3 style="font-size:1rem; margin-bottom:10px;">Escolha o serviço</h3>
+          ${SERVICES.map(s => `
+            <button class="service-item ${s.id === booking.serviceId ? 'selected' : ''}" onclick="booking.serviceId='${s.id}'; renderBookingStep();">
+              <div class="service-info">
+                <strong>${esc(s.name)}</strong>
+                <span>${esc(s.desc)}</span>
+              </div>
+              <div class="service-side">
+                <span class="service-price">${esc(s.priceLabel)}</span>
+                <span class="item-arrow">${s.id === booking.serviceId ? '✓' : '›'}</span>
+              </div>
+            </button>
+          `).join('')}
+          <button class="btn btn-primary" style="margin-top:8px;" onclick="booking.step=2; renderBookingStep();">Continuar →</button>
+        `;
+      } else if (booking.step === 2) {
+        body.innerHTML = `
+          <h3 style="font-size:1rem; margin-bottom:6px;">Escolha a data</h3>
+          <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">Serviço: <strong>${esc(svc.name)}</strong></p>
+          <div class="chips-grid">
+            ${[1,2,3,4,5,6].map(off => {
+              const iso = isoOffset(off);
+              return `<button class="time-chip ${booking.date === iso ? 'selected' : ''}" onclick="booking.date='${iso}'; renderBookingStep();">${fmtDateShort(iso)}</button>`;
+            }).join('')}
+          </div>
+          <label class="field-label" for="book-date-input">Ou escolha outra data</label>
+          <input id="book-date-input" class="field" type="date" min="${isoOffset(0)}" value="${booking.date}" onchange="booking.date=this.value">
+          <div class="btn-row">
+            <button class="btn btn-soft" onclick="bookingBack()">Voltar</button>
+            <button class="btn btn-primary" onclick="booking.step=3; renderBookingStep();">Continuar →</button>
+          </div>
+        `;
+      } else if (booking.step === 3) {
+        body.innerHTML = `
+          <h3 style="font-size:1rem; margin-bottom:6px;">Horário e seus dados</h3>
+          <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:8px;">${esc(svc.name)} • ${fmtDateShort(booking.date)}</p>
+          <div class="chips-grid">
+            ${TIME_SLOTS.map(t => `<button class="time-chip ${booking.time === t ? 'selected' : ''}" onclick="booking.time='${t}'; renderBookingStep();">${t}</button>`).join('')}
+          </div>
+          <label class="field-label" for="book-name-input">Seu nome</label>
+          <input id="book-name-input" class="field" type="text" placeholder="Ex: Maria Clara" value="${esc(booking.name)}" oninput="booking.name=this.value">
+          <label class="field-label" for="book-phone-input">Seu WhatsApp</label>
+          <input id="book-phone-input" class="field" type="tel" placeholder="Ex: (21) 99999-9999" value="${esc(booking.phone)}" oninput="booking.phone=this.value">
+          <div class="btn-row" style="margin-top:16px;">
+            <button class="btn btn-soft" onclick="bookingBack()">Voltar</button>
+            <button class="btn btn-primary" onclick="booking.step=4; renderBookingStep();">Continuar →</button>
+          </div>
+        `;
+      } else {
+        const displayName = (booking.name || state.clientName || 'Cliente').trim();
+        body.innerHTML = `
+          <h3 style="font-size:1rem; margin-bottom:10px;">Revisar solicitação</h3>
+          <div class="summary-box">
+            <strong>Cliente:</strong> ${esc(displayName)}<br>
+            ${booking.phone ? `<strong>WhatsApp:</strong> ${esc(booking.phone)}<br>` : ''}
+            <strong>Serviço:</strong> ${esc(svc.name)} (${esc(svc.priceLabel)})<br>
+            <strong>Data:</strong> ${fmtDateShort(booking.date)} às ${esc(booking.time)}<br>
+            ${depVal > 0 ? `<strong>Sinal sugerido (${depPct}%):</strong> ${fmtBRL(depVal)} para garantir o horário` : ''}
+          </div>
+          <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:12px;">
+            Sua solicitação será enviada para aprovação do estúdio. Assim que confirmada, ela aparece como <strong>Confirmado</strong>.
+          </p>
+          <button class="btn btn-primary" onclick="confirmBooking(false)">Enviar solicitação ✓</button>
+          ${cleanPhone(state.settings.whatsapp) ? `<button class="btn btn-wa" style="margin-top:8px;" onclick="confirmBooking(true)">Enviar solicitação e abrir WhatsApp</button>` : ''}
+          <button class="btn btn-soft" style="margin-top:8px;" onclick="bookingBack()">Voltar e ajustar</button>
+        `;
+      }
+    }
+
+    function confirmBooking(sendWA) {
+      const svc = SERVICES.find(s => s.id === booking.serviceId) || SERVICES[0];
+      const name = (booking.name || state.clientName || 'Cliente').trim();
+      const phone = (booking.phone || state.clientPhone || '').trim();
+      if (booking.name && booking.name.trim()) state.clientName = booking.name.trim();
+      if (phone) state.clientPhone = phone;
+
+      const c = ensureClient(name, phone);
+      const depVal = Math.round(svc.price * Number(state.settings.depositPercent || 0) / 100);
+
+      state.appointments.unshift({
+        id: uid('a'), owner: 'client', clientId: c.id, client: c.name,
+        service: svc.name, date: booking.date, time: booking.time, price: svc.price,
+        depositAmount: depVal, depositPaid: false, depositMethod: '', paymentMethod: '',
+        status: 'Pendente', notes: ''
+      });
+      saveState();
+
+      if (sendWA) {
+        const wa = cleanPhone(state.settings.whatsapp);
+        if (wa) {
+          const msg = encodeURIComponent(`Olá! Acabei de solicitar um agendamento no Aphelia Studio:\nServiço: ${svc.name}\nData: ${fmtDateShort(booking.date)} às ${booking.time}\nNome: ${c.name}${depVal > 0 ? `\nSinal (${state.settings.depositPercent}%): ${fmtBRL(depVal)}` : ''}`);
+          window.open(`https://wa.me/${wa}?text=${msg}`, '_blank');
+        }
+      }
+      showToast('Solicitação enviada! Aguardando aprovação.');
+      apptTab = 'next';
+      showView('view-client-appointments');
+    }
+
+    function toggleApptTab(tab) {
+      apptTab = tab;
+      document.getElementById('tab-appt-next').classList.toggle('active', tab === 'next');
+      document.getElementById('tab-appt-hist').classList.toggle('active', tab === 'hist');
+      renderClientAppointments();
+    }
+
+    function renderClientAppointments() {
+      const list = state.appointments.filter(a => a.owner === 'client');
+      const filtered = apptTab === 'next'
+        ? list.filter(a => a.status === 'Pendente' || a.status === 'Confirmado')
+        : list.filter(a => a.status !== 'Pendente' && a.status !== 'Confirmado');
+
+      const box = document.getElementById('client-appts-list');
+      if (!filtered.length) {
+        box.innerHTML = `<div class="glass-card empty-msg">${apptTab === 'next' ? 'Nenhum agendamento futuro ainda.' : 'Seu histórico está vazio.'}</div>`;
+      } else {
+        box.innerHTML = filtered.map(a => `
+          <div class="glass-card">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+              <div style="flex:1; min-width:0;">
+                <div style="font-size:0.78rem; font-weight:600; color:var(--text-muted);">${fmtDateShort(a.date)} • ${esc(a.time)}</div>
+                <div style="font-family:var(--font-serif); font-size:1.25rem; font-weight:700; color:var(--burgundy); margin-top:2px;">${esc(a.service)}</div>
+                <div class="badge-row">${statusBadge(a.status)} ${depositBadge(a)}</div>
+              </div>
+              <div style="text-align:right; flex-shrink:0;">
+                <div style="font-size:0.9rem; font-weight:700; color:var(--burgundy);">${fmtBRL(a.price)}</div>
+                <div style="font-size:0.7rem; color:var(--text-muted); margin-top:2px;">Aphelia Studio</div>
+              </div>
+            </div>
+            ${(a.status === 'Pendente' || a.status === 'Confirmado') ? `
+              <div class="btn-row">
+                <button class="btn btn-soft btn-sm" onclick="cancelClientAppt('${esc(a.id)}')">Cancelar</button>
+                <button class="btn btn-primary btn-sm" onclick="rescheduleClientAppt('${esc(a.id)}')">Remarcar</button>
+              </div>
+            ` : ''}
+          </div>
+        `).join('');
+      }
+
+      const nextOne = list.find(a => a.status === 'Confirmado' || a.status === 'Pendente');
+      const banner = document.getElementById('client-next-banner');
+      banner.classList.toggle('hidden', !nextOne);
+      if (nextOne) {
+        banner.innerHTML = nextOne.status === 'Pendente'
+          ? `⏳ Sua solicitação de <strong>${fmtDateSlash(nextOne.date)} às ${esc(nextOne.time)}</strong> aguarda aprovação.`
+          : `✨ Seu próximo atendimento é em <strong>${fmtDateSlash(nextOne.date)} às ${esc(nextOne.time)}</strong> ♡`;
+      }
+    }
+
+    function cancelClientAppt(id) {
+      const a = state.appointments.find(x => x.id === id);
+      if (!a) return;
+      a.status = 'Cancelado';
+      saveState();
+      showToast('Agendamento cancelado');
+      renderClientAppointments();
+    }
+
+    function rescheduleClientAppt(id) {
+      const a = state.appointments.find(x => x.id === id);
+      if (!a) return;
+      const svc = SERVICES.find(s => s.name === a.service);
+      a.status = 'Cancelado';
+      saveState();
+      startBooking(svc ? svc.id : 'alongamento');
+    }
+
+    function renderClientProfile() {
+      document.getElementById('profile-greeting').textContent = state.clientName ? `Olá, ${state.clientName}! ♡` : 'Olá! ♡';
+      document.getElementById('profile-points').textContent = `${state.points} pts`;
+    }
+
+    function openProfileEdit() {
+      openModal('Minhas preferências', `
+        <label class="field-label">Como prefere ser chamada?</label>
+        <input id="pref-name" class="field" type="text" placeholder="Seu nome" value="${esc(state.clientName)}">
+        <label class="field-label">Seu WhatsApp</label>
+        <input id="pref-phone" class="field" type="tel" placeholder="(21) 99999-9999" value="${esc(state.clientPhone)}">
+        <button class="btn btn-primary" style="margin-top:14px;" onclick="saveProfilePrefs()">Salvar</button>
+      `);
+    }
+
+    function saveProfilePrefs() {
+      state.clientName = document.getElementById('pref-name').value.trim();
+      state.clientPhone = document.getElementById('pref-phone').value.trim();
+      saveState();
+      closeModal();
+      renderClientProfile();
+      showToast('Preferências salvas');
+    }
+
+    function contactAphelia() {
+      const wa = cleanPhone(state.settings.whatsapp);
+      if (wa) {
+        window.open(`https://wa.me/${wa}?text=${encodeURIComponent('Olá! Gostaria de falar com o Aphelia Studio.')}`, '_blank');
+      } else {
+        openInfoModal('Fale conosco', 'O WhatsApp do estúdio ainda não foi configurado. No modo profissional, vá em Mais → Configurações para cadastrar o número.');
+      }
+    }
+
+    /* ================= PROFISSIONAL: INÍCIO ================= */
+    function calcFinances() {
+      const rev = state.transactions.filter(t => t.type === 'in').reduce((s, t) => s + Number(t.amount || 0), 0);
+      const exp = state.transactions.filter(t => t.type === 'out').reduce((s, t) => s + Number(t.amount || 0), 0);
+      return { rev, exp, profit: rev - exp };
+    }
+
+    function renderProHome() {
+      const { rev, profit } = calcFinances();
+      const pending = state.appointments.filter(a => a.status === 'Pendente');
+      const confirmed = state.appointments.filter(a => a.status === 'Confirmado');
+      const lowStock = state.inventory.filter(isLowStock);
+
+      document.getElementById('pro-rev-val').textContent = fmtBRL(rev);
+      document.getElementById('pro-profit-val').textContent = fmtBRLShort(profit);
+      document.getElementById('pro-count-val').textContent = confirmed.length + pending.length;
+      document.getElementById('pro-lowstock-val').textContent = lowStock.length;
+
+      setBadge('quick-sol-badge', pending.length);
+      setBadge('quick-inv-badge', lowStock.length);
+
+      const banner = document.getElementById('pro-pending-banner');
+      banner.classList.toggle('hidden', pending.length === 0);
+      if (pending.length > 0) {
+        document.getElementById('pro-pending-title').textContent =
+          `${pending.length} solicitaç${pending.length === 1 ? 'ão aguardando' : 'ões aguardando'} aprovação`;
+      }
+
+      const nextList = [...confirmed, ...pending].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+      document.getElementById('pro-next-list').innerHTML = nextList.slice(0, 5).map(a => `
+        <button class="row-btn" onclick="openApptModal('${esc(a.id)}')">
+          <div class="appt-avatar">${esc((a.client || 'C')[0].toUpperCase())}</div>
+          <div class="row-main">
+            <strong>${a.date === isoOffset(0) ? 'Hoje' : fmtDateShort(a.date)} • ${esc(a.time)} — ${esc(a.client)}</strong>
+            <span>${esc(a.service)} • ${fmtBRL(a.price)}</span>
+            <div class="badge-row">${statusBadge(a.status)} ${depositBadge(a)}</div>
+          </div>
+          <span class="item-arrow">›</span>
+        </button>
+      `).join('') || '<div class="empty-msg">Nenhum atendimento ativo no momento.</div>';
+    }
+
+    /* ================= PROFISSIONAL: AGENDA & SOLICITAÇÕES ================= */
+    function openAgendaTab(mode) {
+      agendaMode = mode || 'dia';
+      if (currentView !== 'view-pro-agenda') showView('view-pro-agenda');
+      else renderProAgenda();
+    }
+
+    function renderProAgenda() {
+      const pendingCount = state.appointments.filter(a => a.status === 'Pendente').length;
+      setBadge('agenda-pending-badge', pendingCount);
+      document.getElementById('agenda-tab-dia').classList.toggle('active', agendaMode === 'dia');
+      document.getElementById('agenda-tab-sol').classList.toggle('active', agendaMode === 'sol');
+      document.getElementById('agenda-tab-todos').classList.toggle('active', agendaMode === 'todos');
+
+      const box = document.getElementById('agenda-body');
+      if (agendaMode === 'dia') {
+        const stripHtml = [-1, 0, 1, 2, 3, 4, 5].map(off => {
+          const iso = isoOffset(off);
+          const dt = new Date();
+          dt.setDate(dt.getDate() + off);
+          return `<button class="day-pill ${iso === selectedAgendaDate ? 'active' : ''}" onclick="selectedAgendaDate='${iso}'; renderProAgenda();">
+            <span>${WEEKDAYS[dt.getDay()]}</span><strong>${dt.getDate()}</strong>
+          </button>`;
+        }).join('');
+
+        const dayAppts = state.appointments
+          .filter(a => a.date === selectedAgendaDate && a.status !== 'Cancelado' && a.status !== 'Recusado')
+          .sort((a, b) => a.time.localeCompare(b.time));
+
+        const slotsHtml = dayAppts.map(a => {
+          const cls = a.status === 'Pendente' ? 'pending' : a.status === 'Concluído' ? 'done' : 'dark';
+          return `
+            <div class="timeline-item">
+              <div class="t-hour">${esc(a.time)}</div>
+              <button class="t-slot ${cls}" onclick="openApptModal('${esc(a.id)}')">
+                <strong>${esc(a.client)} • ${esc(a.service)}</strong>
+                <span>${fmtBRL(a.price)} — toque para editar/gerenciar</span>
+                <div class="badge-row">${statusBadge(a.status)} ${depositBadge(a)}</div>
+              </button>
+            </div>`;
+        }).join('');
+
+        box.innerHTML = `
+          <div class="week-strip">${stripHtml}</div>
+          <input class="field" type="date" value="${selectedAgendaDate}" style="margin-bottom:12px;" onchange="selectedAgendaDate=this.value; renderProAgenda();">
+          <div class="timeline-item">
+            <div class="t-hour">12:00</div>
+            <div class="t-slot break">Intervalo / Higienização</div>
+          </div>
+          ${slotsHtml || '<div class="empty-msg">Sem atendimentos neste dia.</div>'}
+        `;
+      } else if (agendaMode === 'sol') {
+        const list = state.appointments.filter(a => a.status === 'Pendente').sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+        box.innerHTML = list.length ? list.map(a => `
+          <div class="glass-card flat">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+              <div>
+                <strong style="font-size:0.95rem;">${esc(a.client)}</strong>
+                <div style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">
+                  ${esc(a.service)} • ${fmtDateShort(a.date)} às ${esc(a.time)} • ${fmtBRL(a.price)}
+                </div>
+                <div class="badge-row">${statusBadge(a.status)} ${depositBadge(a)}</div>
+              </div>
+              <button class="btn btn-soft btn-sm" style="width:auto;" onclick="openApptModal('${esc(a.id)}')">Editar</button>
+            </div>
+            <div class="btn-row-3">
+              <button class="btn btn-success btn-sm" onclick="approveAppt('${esc(a.id)}')">Aprovar</button>
+              <button class="btn btn-warn btn-sm" onclick="openDepositModal('${esc(a.id)}')">${a.depositPaid ? 'Sinal OK' : 'Sinal'}</button>
+              <button class="btn btn-danger btn-sm" onclick="rejectAppt('${esc(a.id)}')">Recusar</button>
+            </div>
+          </div>
+        `).join('') : '<div class="empty-msg">Nenhuma solicitação aguardando aprovação 🎉</div>';
+      } else {
+        const filters = ['Todos', 'Pendente', 'Confirmado', 'Concluído', 'Cancelado'];
+        const chips = filters.map(f => `<button class="filter-chip light ${agendaAllFilter === f ? 'active' : ''}" onclick="agendaAllFilter='${f}'; renderProAgenda();">${f}</button>`).join('');
+        const list = state.appointments
+          .filter(a => agendaAllFilter === 'Todos' || a.status === agendaAllFilter || (agendaAllFilter === 'Cancelado' && a.status === 'Recusado'))
+          .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+
+        box.innerHTML = `<div class="chip-scroll">${chips}</div>` + (list.length ? list.map(a => `
+          <button class="row-btn" onclick="openApptModal('${esc(a.id)}')">
+            <div class="appt-avatar">${esc((a.client || 'C')[0].toUpperCase())}</div>
+            <div class="row-main">
+              <strong>${esc(a.client)} • ${esc(a.service)}</strong>
+              <span>${fmtDateSlash(a.date)} às ${esc(a.time)} • ${fmtBRL(a.price)}</span>
+              <div class="badge-row">${statusBadge(a.status)} ${depositBadge(a)}</div>
+            </div>
+            <span class="item-arrow">›</span>
+          </button>
+        `).join('') : '<div class="empty-msg">Nenhum agendamento neste filtro.</div>');
+      }
+    }
+
+    function openNewApptModal(preClientId) {
+      const preClient = preClientId ? getClientById(preClientId) : null;
+      const defaultPrice = SERVICES[2].price;
+      const defaultDep = Math.round(defaultPrice * Number(state.settings.depositPercent || 0) / 100);
+      openModal('Novo agendamento', `
+        <label class="field-label">Cliente</label>
+        <input id="na-client" class="field" list="clients-datalist" placeholder="Digite ou selecione" value="${preClient ? esc(preClient.name) : ''}">
+        <datalist id="clients-datalist">${state.clients.map(c => `<option value="${esc(c.name)}">`).join('')}</datalist>
+        <label class="field-label">Serviço</label>
+        <select id="na-service" class="field" onchange="syncNewApptPrice()">
+          ${SERVICES.map(s => `<option value="${s.id}" ${s.id === 'alongamento' ? 'selected' : ''}>${esc(s.name)} (${esc(s.priceLabel)})</option>`).join('')}
+        </select>
+        <div class="form-row">
+          <div><label class="field-label">Data</label><input id="na-date" class="field" type="date" value="${selectedAgendaDate}"></div>
+          <div><label class="field-label">Horário</label><input id="na-time" class="field" type="time" value="15:00"></div>
+        </div>
+        <div class="form-row">
+          <div><label class="field-label">Valor total (R$)</label><input id="na-price" class="field" type="number" step="0.01" value="${defaultPrice}"></div>
+          <div><label class="field-label">Valor do sinal (R$)</label><input id="na-deposit" class="field" type="number" step="0.01" value="${defaultDep}"></div>
+        </div>
+        <label class="field-label">Status inicial</label>
+        <select id="na-status" class="field">
+          <option value="Confirmado">Confirmado</option>
+          <option value="Pendente">Pendente (aguardando sinal)</option>
+        </select>
+        <label class="field-label">Observações</label>
+        <textarea id="na-notes" class="field" placeholder="Formato, cor, detalhes..."></textarea>
+        <button class="btn btn-primary" style="margin-top:14px;" onclick="saveNewAppt()">Salvar na agenda</button>
+      `);
+    }
+
+    function syncNewApptPrice() {
+      const svc = SERVICES.find(s => s.id === document.getElementById('na-service').value);
+      if (!svc) return;
+      document.getElementById('na-price').value = svc.price;
+      document.getElementById('na-deposit').value = Math.round(svc.price * Number(state.settings.depositPercent || 0) / 100);
+    }
+
+    function saveNewAppt() {
+      const name = document.getElementById('na-client').value.trim() || 'Cliente';
+      const c = ensureClient(name, '');
+      const svc = SERVICES.find(s => s.id === document.getElementById('na-service').value) || SERVICES[0];
+      const date = document.getElementById('na-date').value || selectedAgendaDate;
+      const time = document.getElementById('na-time').value || '15:00';
+      const price = Number(document.getElementById('na-price').value || svc.price);
+      const depositAmount = Number(document.getElementById('na-deposit').value || 0);
+      const status = document.getElementById('na-status').value;
+      const notes = document.getElementById('na-notes').value.trim();
+
+      state.appointments.push({
+        id: uid('a'), owner: 'pro', clientId: c.id, client: c.name,
+        service: svc.name, date, time, price, depositAmount,
+        depositPaid: false, depositMethod: '', paymentMethod: '', status, notes
+      });
+      selectedAgendaDate = date;
+      saveState();
+      closeModal();
+      refreshCurrentView();
+      showToast('Agendamento adicionado');
+    }
+
+    function openApptModal(id) {
+      const a = state.appointments.find(x => x.id === id);
+      if (!a) return;
+      const client = getClientById(a.clientId) || state.clients.find(c => norm(c.name) === norm(a.client));
+      const remaining = getApptRemaining(a);
+      const serviceOptions = SERVICES.map(s => `<option value="${esc(s.name)}" ${s.name === a.service ? 'selected' : ''}>${esc(s.name)}</option>`).join('');
+      const hasCustomService = !SERVICES.some(s => s.name === a.service);
+
+      openModal('Gerenciar agendamento', `
+        <div class="summary-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+            <strong style="font-size:0.96rem;">${esc(a.client)}</strong>
+            <div class="badge-row" style="margin-top:0;">${statusBadge(a.status)} ${depositBadge(a)}</div>
+          </div>
+          <div>Total: <strong>${fmtBRL(a.price)}</strong> • ${a.depositPaid ? `Sinal pago: <strong>${fmtBRL(a.depositAmount)}</strong> (${esc(a.depositMethod || '-')}) • ` : ''}Restante: <strong>${fmtBRL(remaining)}</strong></div>
+          ${a.paymentMethod ? `<div>Forma de pagamento final: <strong>${esc(a.paymentMethod)}</strong></div>` : ''}
+        </div>
+
+        ${a.status === 'Pendente' ? `
+          <div class="btn-row" style="margin-top:0;">
+            <button class="btn btn-success btn-sm" onclick="approveAppt('${esc(a.id)}', true)">✓ Aprovar solicitação</button>
+            <button class="btn btn-danger btn-sm" onclick="rejectAppt('${esc(a.id)}', true)">Recusar</button>
+          </div>
+        ` : ''}
+
+        ${(a.status === 'Pendente' || a.status === 'Confirmado') ? `
+          <div class="btn-row" style="margin-top:8px;">
+            ${!a.depositPaid
+              ? `<button class="btn btn-warn btn-sm" onclick="openDepositModal('${esc(a.id)}')">Confirmar sinal</button>`
+              : `<button class="btn btn-soft btn-sm" onclick="undoDeposit('${esc(a.id)}')">Desfazer sinal</button>`}
+            ${a.status === 'Confirmado'
+              ? `<button class="btn btn-success btn-sm" onclick="openCompleteModal('${esc(a.id)}')">✓ Concluir atendimento</button>`
+              : `<button class="btn btn-soft btn-sm" onclick="messageClientAppt('${esc(a.id)}')">WhatsApp</button>`}
+          </div>
+        ` : ''}
+
+        <div class="btn-row" style="margin-top:8px;">
+          ${client ? `<button class="btn btn-soft btn-sm" onclick="closeModal(); openClientDetail('${esc(client.id)}')">Ver ficha da cliente</button>` : '<span></span>'}
+          <button class="btn btn-wa btn-sm" onclick="messageClientAppt('${esc(a.id)}')">WhatsApp</button>
+        </div>
+
+        <div class="divider"></div>
+        <strong style="font-size:0.86rem; color:var(--burgundy);">Editar dados</strong>
+        <label class="field-label">Cliente</label>
+        <input id="ea-client" class="field" list="clients-datalist-edit" value="${esc(a.client)}">
+        <datalist id="clients-datalist-edit">${state.clients.map(c => `<option value="${esc(c.name)}">`).join('')}</datalist>
+        <label class="field-label">Serviço</label>
+        <select id="ea-service" class="field">
+          ${hasCustomService ? `<option value="${esc(a.service)}" selected>${esc(a.service)}</option>` : ''}
+          ${serviceOptions}
+        </select>
+        <div class="form-row">
+          <div><label class="field-label">Data</label><input id="ea-date" class="field" type="date" value="${esc(a.date)}"></div>
+          <div><label class="field-label">Horário</label><input id="ea-time" class="field" type="time" value="${esc(a.time)}"></div>
+        </div>
+        <div class="form-row">
+          <div><label class="field-label">Valor total (R$)</label><input id="ea-price" class="field" type="number" step="0.01" value="${Number(a.price || 0)}"></div>
+          <div><label class="field-label">Sinal (R$)</label><input id="ea-deposit" class="field" type="number" step="0.01" value="${Number(a.depositAmount || 0)}"></div>
+        </div>
+        <label class="field-label">Status</label>
+        <select id="ea-status" class="field">
+          ${['Pendente', 'Confirmado', 'Concluído', 'Cancelado', 'Recusado'].map(st => `<option value="${st}" ${a.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+        </select>
+        <label class="field-label">Observações</label>
+        <textarea id="ea-notes" class="field">${esc(a.notes || '')}</textarea>
+        <button class="btn btn-primary" style="margin-top:12px;" onclick="saveApptEdit('${esc(a.id)}')">Salvar alterações</button>
+        <button class="btn btn-danger btn-sm" style="margin-top:8px;" onclick="deleteAppt('${esc(a.id)}')">Excluir agendamento</button>
+      `);
+    }
+
+    function saveApptEdit(id) {
+      const a = state.appointments.find(x => x.id === id);
+      if (!a) return;
+      const clientName = document.getElementById('ea-client').value.trim() || a.client;
+      const c = ensureClient(clientName, '');
+      a.clientId = c.id;
+      a.client = c.name;
+      a.service = document.getElementById('ea-service').value;
+      a.date = document.getElementById('ea-date').value || a.date;
+      a.time = document.getElementById('ea-time').value || a.time;
+      a.price = Number(document.getElementById('ea-price').value || 0);
+      a.depositAmount = Number(document.getElementById('ea-deposit').value || 0);
+      a.status = document.getElementById('ea-status').value;
+      a.notes = document.getElementById('ea-notes').value.trim();
+      saveState();
+      closeModal();
+      refreshCurrentView();
+      showToast('Agendamento atualizado');
+    }
+
+    function approveAppt(id, reopen) {
+      const a = state.appointments.find(x => x.id === id);
+      if (!a) return;
+      a.status = 'Confirmado';
+      saveState();
+      refreshCurrentView();
+      showToast('Solicitação aprovada!');
+      if (reopen) openApptModal(id);
+    }
+
+    function rejectAppt(id, close) {
+      const a = state.appointments.find(x => x.id === id);
+      if (!a) return;
+      a.status = 'Recusado';
+      saveState();
+      if (close) closeModal();
+      refreshCurrentView();
+      showToast('Solicitação recusada');
+    }
+
+    function deleteAppt(id) {
+      openConfirmModal('Excluir agendamento', 'Tem certeza que deseja excluir este agendamento? Movimentações já lançadas no financeiro permanecerão até você removê-las manualmente.', 'Excluir', () => {
+        state.appointments = state.appointments.filter(x => x.id !== id);
+        saveState();
+        refreshCurrentView();
+        showToast('Agendamento excluído');
+      });
+    }
+
+    function openDepositModal(id) {
+      const a = state.appointments.find(x => x.id === id);
+      if (!a) return;
+      const suggested = Number(a.depositAmount || 0) > 0
+        ? Number(a.depositAmount)
+        : Math.round(Number(a.price || 0) * Number(state.settings.depositPercent || 30) / 100);
+      openModal('Confirmar sinal', `
+        <div class="summary-box">
+          <strong>${esc(a.client)}</strong> • ${esc(a.service)}<br>
+          Total do serviço: <strong>${fmtBRL(a.price)}</strong>
+        </div>
+        <label class="field-label">Valor do sinal recebido (R$)</label>
+        <input id="dep-amount" class="field" type="number" step="0.01" value="${suggested}">
+        <label class="field-label">Forma de pagamento</label>
+        <select id="dep-method" class="field">${PAY_METHODS.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('')}</select>
+        <label class="check-row"><input id="dep-fin" type="checkbox" checked>Lançar automaticamente no Financeiro</label>
+        <button class="btn btn-success" style="margin-top:14px;" onclick="confirmDeposit('${esc(a.id)}')">Confirmar recebimento ✓</button>
+        <button class="btn btn-soft btn-sm" style="margin-top:8px;" onclick="openApptModal('${esc(a.id)}')">Voltar</button>
+      `);
+    }
+
+    function confirmDeposit(id) {
+      const a = state.appointments.find(x => x.id === id);
+      if (!a) return;
+      const amt = Number(document.getElementById('dep-amount').value || 0);
+      if (amt <= 0) return showToast('Informe um valor válido para o sinal');
+      const method = document.getElementById('dep-method').value;
+      const toFin = document.getElementById('dep-fin').checked;
+
+      a.depositAmount = amt;
+      a.depositPaid = true;
+      a.depositMethod = method;
+      if (toFin) {
+        state.transactions = state.transactions.filter(t => !(t.apptId === a.id && t.kind === 'deposit'));
+        state.transactions.unshift({
+          id: uid('t'), type: 'in', kind: 'deposit', apptId: a.id,
+          title: `Sinal: ${a.client} • ${a.service}`, amount: amt, method, date: isoOffset(0)
+        });
+      }
+      saveState();
+      refreshCurrentView();
+      showToast('Sinal confirmado!');
+      openApptModal(id);
+    }
+
+    function undoDeposit(id) {
+      const a = state.appointments.find(x => x.id === id);
+      if (!a) return;
+      a.depositPaid = false;
+      a.depositMethod = '';
+      state.transactions = state.transactions.filter(t => !(t.apptId === a.id && t.kind === 'deposit'));
+      saveState();
+      refreshCurrentView();
+      showToast('Sinal desfeito');
+      openApptModal(id);
+    }
+
+    function openCompleteModal(id) {
+      const a = state.appointments.find(x => x.id === id);
+      if (!a) return;
+      const remaining = getApptRemaining(a);
+      openModal('Concluir atendimento', `
+        <div class="summary-box">
+          <strong>${esc(a.client)}</strong> • ${esc(a.service)}<br>
+          Total do serviço: <strong>${fmtBRL(a.price)}</strong><br>
+          Sinal já pago: <strong>${fmtBRL(getApptDepositPaid(a))}</strong>
+        </div>
+        <label class="field-label">Restante recebido agora (R$)</label>
+        <input id="cmp-amount" class="field" type="number" step="0.01" value="${remaining}">
+        <label class="field-label">Forma de pagamento</label>
+        <select id="cmp-method" class="field">${PAY_METHODS.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('')}</select>
+        <label class="check-row"><input id="cmp-fin" type="checkbox" checked>Lançar restante no Financeiro</label>
+        <label class="check-row"><input id="cmp-pts" type="checkbox" checked>Somar +10 pontos de fidelidade à cliente</label>
+        <button class="btn btn-success" style="margin-top:14px;" onclick="completeAppt('${esc(a.id)}')">Registrar concluído ✓</button>
+        <button class="btn btn-soft btn-sm" style="margin-top:8px;" onclick="openApptModal('${esc(a.id)}')">Voltar</button>
+      `);
+    }
+
+    function completeAppt(id) {
+      const a = state.appointments.find(x => x.id === id);
+      if (!a) return;
+      const rem = Number(document.getElementById('cmp-amount').value || 0);
+      const method = document.getElementById('cmp-method').value;
+      const toFin = document.getElementById('cmp-fin').checked;
+      const addPts = document.getElementById('cmp-pts').checked;
+
+      a.status = 'Concluído';
+      a.completedAt = isoOffset(0);
+      a.finalRemaining = rem;
+      a.paymentMethod = method;
+
+      if (toFin && rem > 0) {
+        state.transactions = state.transactions.filter(t => !(t.apptId === a.id && t.kind === 'completion'));
+        state.transactions.unshift({
+          id: uid('t'), type: 'in', kind: 'completion', apptId: a.id,
+          title: `Atendimento: ${a.client} • ${a.service}${a.depositPaid ? ' (restante)' : ''}`,
+          amount: rem, method, date: isoOffset(0)
+        });
+      }
+      state.serviceCounts[a.service] = (state.serviceCounts[a.service] || 0) + 1;
+
+      if (addPts) {
+        const c = getClientById(a.clientId) || ensureClient(a.client, '');
+        c.points = Number(c.points || 0) + 10;
+        if (a.owner === 'client') state.points = Number(state.points || 0) + 10;
+      }
+
+      saveState();
+      closeModal();
+      refreshCurrentView();
+      showToast('Atendimento concluído e registrado!');
+    }
+
+    function messageClientAppt(id) {
+      const a = state.appointments.find(x => x.id === id);
+      if (!a) return;
+      const c = getClientById(a.clientId) || state.clients.find(x => norm(x.name) === norm(a.client));
+      const phone = c ? cleanPhone(c.phone) : '';
+      if (!phone) {
+        return openInfoModal('WhatsApp não cadastrado', 'Abra a ficha desta cliente e adicione o número de WhatsApp para enviar mensagens direto por aqui.');
+      }
+      let text = `Olá, ${a.client}! Tudo bem? Sobre seu agendamento no Aphelia Studio (${a.service} em ${fmtDateShort(a.date)} às ${a.time})`;
+      if (a.status === 'Pendente' && Number(a.depositAmount) > 0 && !a.depositPaid) {
+        text += `: para confirmar seu horário, o sinal é de ${fmtBRL(a.depositAmount)}.`;
+      } else if (a.status === 'Confirmado') {
+        text += `: seu horário está confirmadíssimo! Te espero.`;
+      } else {
+        text += `.`;
+      }
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank');
+    }
+
+    /* ================= PROFISSIONAL: CLIENTES & FICHA EDITÁVEL ================= */
+    function setClientFilter(f) {
+      clientFilter = f;
+      renderProClients();
+    }
+
+    function renderProClients() {
+      document.getElementById('cli-filter-all').classList.toggle('active', clientFilter === 'all');
+      document.getElementById('cli-filter-pend').classList.toggle('active', clientFilter === 'pend');
+      document.getElementById('cli-filter-ok').classList.toggle('active', clientFilter === 'ok');
+      renderProClientsList();
+    }
+
+    function renderProClientsList() {
+      const q = norm(document.getElementById('client-search').value);
+      const list = state.clients.filter(c => {
+        const matchQ = !q || norm(c.name).includes(q) || norm(c.phone).includes(q);
+        const filled = Boolean(c.anamnesis && c.anamnesis.filled);
+        const matchF = clientFilter === 'all' || (clientFilter === 'ok' && filled) || (clientFilter === 'pend' && !filled);
+        return matchQ && matchF;
+      });
+
+      const box = document.getElementById('pro-clients-list');
+      if (!list.length) {
+        box.innerHTML = '<div class="empty-msg">Nenhuma cliente encontrada neste filtro.</div>';
+        return;
+      }
+      box.innerHTML = list.map(c => {
+        const appts = getClientAppts(c);
+        const last = appts[0];
+        const filled = Boolean(c.anamnesis && c.anamnesis.filled);
+        return `
+          <button class="row-btn" onclick="openClientDetail('${esc(c.id)}')">
+            <div class="appt-avatar">${esc((c.name || 'C')[0].toUpperCase())}</div>
+            <div class="row-main">
+              <strong>${esc(c.name)}</strong>
+              <span>${appts.length} agendamento(s)${last ? ` • Último: ${fmtDateShort(last.date)}` : ''}</span>
+              <div class="badge-row">
+                ${filled ? '<span class="badge ok">Anamnese OK</span>' : '<span class="badge warn">Sem anamnese</span>'}
+                ${c.phone ? `<span class="badge neutral">${esc(c.phone)}</span>` : ''}
+              </div>
+            </div>
+            <span class="item-arrow">›</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function openNewClientModal() {
+      openModal('Nova cliente', `
+        <label class="field-label">Nome completo</label>
+        <input id="nc-name" class="field" placeholder="Ex: Marina Souza">
+        <label class="field-label">WhatsApp</label>
+        <input id="nc-phone" class="field" type="tel" placeholder="(21) 99999-9999">
+        <label class="field-label">Instagram</label>
+        <input id="nc-ig" class="field" placeholder="@usuario">
+        <label class="field-label">Observações iniciais</label>
+        <textarea id="nc-notes" class="field" placeholder="Preferências de horário, estilo..."></textarea>
+        <button class="btn btn-primary" style="margin-top:14px;" onclick="saveNewClient()">Cadastrar e abrir ficha</button>
+      `);
+    }
+
+    function saveNewClient() {
+      const name = document.getElementById('nc-name').value.trim();
+      if (!name) return showToast('Informe o nome da cliente');
+      const c = {
+        id: uid('c'), name,
+        phone: document.getElementById('nc-phone').value.trim(),
+        instagram: document.getElementById('nc-ig').value.trim(),
+        birthday: '', origin: '', points: 0,
+        notes: document.getElementById('nc-notes').value.trim(),
+        anamnesis: emptyAnamnesis()
+      };
+      state.clients.unshift(c);
+      saveState();
+      closeModal();
+      openClientDetail(c.id, 'dados');
+      showToast('Cliente cadastrada!');
+    }
+
+    function openClientDetail(clientId, tab) {
+      selectedClientId = clientId;
+      clientDetailTab = tab || 'dados';
+      showView('view-pro-client-detail');
+    }
+
+    function switchClientDetailTab(tab) {
+      clientDetailTab = tab;
+      renderClientDetail();
+    }
+
+    function renderClientDetail() {
+      const c = getClientById(selectedClientId);
+      if (!c) return showView('view-pro-clients');
+      if (!c.anamnesis) c.anamnesis = emptyAnamnesis();
+
+      const appts = getClientAppts(c);
+      const doneCount = appts.filter(a => a.status === 'Concluído').length;
+      const totalSpent = appts.reduce((sum, a) => {
+        if (a.status === 'Concluído') return sum + Number(a.price || 0);
+        if (a.depositPaid) return sum + Number(a.depositAmount || 0);
+        return sum;
+      }, 0);
+
+      document.getElementById('cd-avatar').textContent = (c.name || 'C')[0].toUpperCase();
+      document.getElementById('cd-name').textContent = c.name;
+      document.getElementById('cd-badges').innerHTML = `
+        ${c.anamnesis.filled ? '<span class="badge ok">Anamnese OK</span>' : '<span class="badge warn">Anamnese pendente</span>'}
+        ${c.anamnesis.hypoallergenic ? '<span class="badge info">Hipoalergênica</span>' : ''}
+      `;
+      document.getElementById('cd-stats').innerHTML = `
+        <div class="dark-card" style="margin-bottom:0; padding:10px;"><div class="stat-label">Concluídos</div><div class="stat-val sm">${doneCount}</div></div>
+        <div class="dark-card" style="margin-bottom:0; padding:10px;"><div class="stat-label">Total gasto</div><div class="stat-val xs">${fmtBRLShort(totalSpent)}</div></div>
+        <div class="dark-card" style="margin-bottom:0; padding:10px;"><div class="stat-label">Pontos</div><div class="stat-val sm">${Number(c.points || 0)}</div></div>
+      `;
+
+      document.getElementById('cd-tab-dados').classList.toggle('active', clientDetailTab === 'dados');
+      document.getElementById('cd-tab-anamnese').classList.toggle('active', clientDetailTab === 'anamnese');
+      document.getElementById('cd-tab-hist').classList.toggle('active', clientDetailTab === 'hist');
+
+      const body = document.getElementById('cd-body');
+      if (clientDetailTab === 'dados') {
+        body.innerHTML = `
+          <label class="field-label">Nome completo</label>
+          <input id="cd-in-name" class="field" value="${esc(c.name)}">
+          <div class="form-row">
+            <div><label class="field-label">WhatsApp</label><input id="cd-in-phone" class="field" type="tel" value="${esc(c.phone || '')}" placeholder="(21) 99999-9999"></div>
+            <div><label class="field-label">Instagram</label><input id="cd-in-ig" class="field" value="${esc(c.instagram || '')}" placeholder="@cliente"></div>
+          </div>
+          <div class="form-row">
+            <div><label class="field-label">Aniversário</label><input id="cd-in-bday" class="field" type="date" value="${esc(c.birthday || '')}"></div>
+            <div><label class="field-label">Pontos fidelidade</label><input id="cd-in-pts" class="field" type="number" value="${Number(c.points || 0)}"></div>
+          </div>
+          <label class="field-label">Como conheceu o estúdio</label>
+          <input id="cd-in-orig" class="field" value="${esc(c.origin || '')}" placeholder="Instagram, indicação, WhatsApp...">
+          <label class="field-label">Observações gerais / preferências</label>
+          <textarea id="cd-in-notes" class="field" placeholder="Horários preferidos, café/chá, formato de unha favorito...">${esc(c.notes || '')}</textarea>
+          <button class="btn btn-primary" style="margin-top:14px;" onclick="saveClientData()">Salvar ficha</button>
+          <button class="btn btn-danger btn-sm" style="margin-top:10px;" onclick="deleteClient()">Excluir cliente</button>
+        `;
+      } else if (clientDetailTab === 'anamnese') {
+        const an = c.anamnesis;
+        const hChecks = ANAM_HEALTH_OPTS.map(opt => `
+          <label class="check-row"><input type="checkbox" data-anam-health value="${esc(opt)}" ${(an.health || []).includes(opt) ? 'checked' : ''}>${esc(opt)}</label>
+        `).join('');
+        const nChecks = ANAM_NAIL_OPTS.map(opt => `
+          <label class="check-row"><input type="checkbox" data-anam-nail value="${esc(opt)}" ${(an.nails || []).includes(opt) ? 'checked' : ''}>${esc(opt)}</label>
+        `).join('');
+
+        body.innerHTML = `
+          <div class="summary-box">
+            <strong>Status:</strong> ${an.filled ? `Preenchida em ${fmtDateSlash(an.updatedAt)}` : 'Ainda não preenchida'}
+          </div>
+          <label class="field-label">Alergias conhecidas (gel, esmalte, acetona, látex, metais...)</label>
+          <input id="an-allergies" class="field" value="${esc(an.allergies || '')}" placeholder="Descreva ou digite 'Nenhuma'">
+          <label class="check-row"><input id="an-hypo" type="checkbox" ${an.hypoallergenic ? 'checked' : ''}>Necessita linha hipoalergênica</label>
+
+          <label class="field-label" style="margin-top:14px;">Condições de saúde / medicamentos</label>
+          <div class="check-grid">${hChecks}</div>
+
+          <label class="field-label" style="margin-top:14px;">Avaliação das unhas naturais</label>
+          <div class="check-grid">${nChecks}</div>
+
+          <div class="form-row" style="margin-top:6px;">
+            <div>
+              <label class="field-label">Formato preferido</label>
+              <select id="an-shape" class="field">
+                ${['Amendoada', 'Quadrada', 'Bailarina', 'Stiletto', 'Redonda', 'Oval'].map(sh => `<option value="${sh}" ${an.shape === sh ? 'selected' : ''}>${sh}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Comprimento</label>
+              <select id="an-len" class="field">
+                ${['Curto', 'Médio', 'Longo', 'Natural'].map(ln => `<option value="${ln}" ${an.length === ln ? 'selected' : ''}>${ln}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <label class="field-label">Estilo / cores que mais gosta</label>
+          <input id="an-style" class="field" value="${esc(an.stylePref || '')}" placeholder="Nude, francesinha, nail art...">
+          <label class="field-label">Uso das mãos no dia a dia</label>
+          <input id="an-hand" class="field" value="${esc(an.handUse || '')}" placeholder="Água frequente, produtos químicos, escritório...">
+          <label class="field-label">Autoriza fotos das unhas para portfólio?</label>
+          <select id="an-photo" class="field">
+            <option value="Sim" ${an.photoConsent !== 'Não' ? 'selected' : ''}>Sim</option>
+            <option value="Não" ${an.photoConsent === 'Não' ? 'selected' : ''}>Não</option>
+          </select>
+          <label class="field-label">Observações / restrições técnicas</label>
+          <textarea id="an-notes" class="field">${esc(an.notes || '')}</textarea>
+          <button class="btn btn-primary" style="margin-top:14px;" onclick="saveClientAnamnesis()">Salvar ficha de anamnese</button>
+        `;
+      } else {
+        const lastDone = appts.find(a => a.status === 'Concluído');
+        const canceledCount = appts.filter(a => a.status === 'Cancelado' || a.status === 'Recusado').length;
+        body.innerHTML = `
+          <div class="summary-box">
+            <strong>Última visita concluída:</strong> ${lastDone ? `${fmtDateSlash(lastDone.date)} (${esc(lastDone.service)})` : 'Nenhuma ainda'}<br>
+            <strong>Cancelamentos/recusas:</strong> ${canceledCount}
+          </div>
+          ${appts.length ? appts.map(a => `
+            <button class="row-btn" onclick="openApptModal('${esc(a.id)}')">
+              <div class="row-main">
+                <strong>${fmtDateSlash(a.date)} às ${esc(a.time)} — ${esc(a.service)}</strong>
+                <span>${fmtBRL(a.price)}${a.paymentMethod ? ` • Pago via ${esc(a.paymentMethod)}` : ''}</span>
+                <div class="badge-row">${statusBadge(a.status)} ${depositBadge(a)}</div>
+              </div>
+              <span class="item-arrow">›</span>
+            </button>
+          `).join('') : '<div class="empty-msg">Nenhum agendamento registrado para esta cliente.</div>'}
+        `;
+      }
+    }
+
+    function saveClientData() {
+      const c = getClientById(selectedClientId);
+      if (!c) return;
+      const oldName = norm(c.name);
+      const newName = document.getElementById('cd-in-name').value.trim();
+      if (!newName) return showToast('O nome não pode ficar vazio');
+      c.name = newName;
+      c.phone = document.getElementById('cd-in-phone').value.trim();
+      c.instagram = document.getElementById('cd-in-ig').value.trim();
+      c.birthday = document.getElementById('cd-in-bday').value;
+      c.points = Number(document.getElementById('cd-in-pts').value || 0);
+      c.origin = document.getElementById('cd-in-orig').value.trim();
+      c.notes = document.getElementById('cd-in-notes').value.trim();
+
+      state.appointments.forEach(a => {
+        if (a.clientId === c.id || norm(a.client) === oldName) {
+          a.clientId = c.id;
+          a.client = c.name;
+        }
+      });
+      saveState();
+      renderClientDetail();
+      showToast('Ficha da cliente salva!');
+    }
+
+    function saveClientAnamnesis() {
+      const c = getClientById(selectedClientId);
+      if (!c) return;
+      const health = Array.from(document.querySelectorAll('[data-anam-health]:checked')).map(el => el.value);
+      const nails = Array.from(document.querySelectorAll('[data-anam-nail]:checked')).map(el => el.value);
+      c.anamnesis = {
+        filled: true,
+        updatedAt: isoOffset(0),
+        allergies: document.getElementById('an-allergies').value.trim(),
+        hypoallergenic: document.getElementById('an-hypo').checked,
+        health,
+        nails,
+        shape: document.getElementById('an-shape').value,
+        length: document.getElementById('an-len').value,
+        stylePref: document.getElementById('an-style').value.trim(),
+        handUse: document.getElementById('an-hand').value.trim(),
+        photoConsent: document.getElementById('an-photo').value,
+        notes: document.getElementById('an-notes').value.trim()
+      };
+      saveState();
+      renderClientDetail();
+      showToast('Anamnese salva!');
+    }
+
+    function deleteClient() {
+      const c = getClientById(selectedClientId);
+      if (!c) return;
+      openConfirmModal('Excluir cliente', `Excluir a ficha de "${c.name}"? Os agendamentos existentes não serão apagados.`, 'Excluir', () => {
+        state.clients = state.clients.filter(x => x.id !== c.id);
+        saveState();
+        showView('view-pro-clients');
+        showToast('Cliente removida');
+      });
+    }
+
+    function messageSelectedClient() {
+      const c = getClientById(selectedClientId);
+      if (!c) return;
+      const phone = cleanPhone(c.phone);
+      if (!phone) return openInfoModal('WhatsApp não cadastrado', 'Adicione o número de WhatsApp na aba "Dados" desta cliente para enviar mensagens por aqui.');
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(`Olá, ${c.name}! Tudo bem? Aqui é do Aphelia Studio ♡`)}`, '_blank');
+    }
+
+    /* ================= PROFISSIONAL: ESTOQUE ================= */
+    function renderProInventory() {
+      const lowItems = state.inventory.filter(isLowStock);
+      const totalMoney = state.inventory.reduce((s, i) => s + Number(i.qty || 0) * Number(i.cost || 0), 0);
+      document.getElementById('inv-total-val').textContent = state.inventory.length;
+      document.getElementById('inv-low-val').textContent = lowItems.length;
+      document.getElementById('inv-money-val').textContent = fmtBRLShort(totalMoney);
+
+      const cats = ['Todos', 'Baixo', ...INV_CATEGORIES];
+      document.getElementById('inv-cats').innerHTML = cats.map(cat =>
+        `<button class="filter-chip light ${invCategory === cat ? 'active' : ''}" onclick="invCategory='${esc(cat)}'; renderProInventory();">${esc(cat)}</button>`
+      ).join('');
+
+      const list = state.inventory.filter(i => {
+        if (invCategory === 'Todos') return true;
+        if (invCategory === 'Baixo') return isLowStock(i);
+        return i.category === invCategory;
+      });
+
+      document.getElementById('inv-list').innerHTML = list.length ? list.map(i => {
+        const low = isLowStock(i);
+        return `
+          <div class="inv-card ${low ? 'low' : ''}">
+            <div class="inv-top">
+              <div>
+                <strong style="font-size:0.93rem;">${esc(i.name)}</strong>
+                <div class="badge-row">
+                  <span class="badge neutral">${esc(i.category)}</span>
+                  ${low ? '<span class="badge warn">Estoque baixo</span>' : '<span class="badge ok">OK</span>'}
+                </div>
+                ${i.notes ? `<div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">${esc(i.notes)}</div>` : ''}
+              </div>
+              <button class="btn btn-soft btn-sm" style="width:auto;" onclick="openInventoryModal('${esc(i.id)}')">Editar</button>
+            </div>
+            <div class="inv-controls">
+              <div class="qty-box">
+                <button class="qty-btn" onclick="adjustStock('${esc(i.id)}', -1)">−</button>
+                <div class="qty-val">${Number(i.qty)} ${esc(i.unit || 'un')}</div>
+                <button class="qty-btn" onclick="adjustStock('${esc(i.id)}', 1)">+</button>
+              </div>
+              <div style="text-align:right; font-size:0.74rem; color:var(--text-muted);">
+                Mín: ${Number(i.minQty)} • Unit: <strong>${fmtBRL(i.cost)}</strong>
+              </div>
+            </div>
+          </div>`;
+      }).join('') : '<div class="empty-msg">Nenhum material nesta categoria.</div>';
+    }
+
+    function adjustStock(id, delta) {
+      const i = state.inventory.find(x => x.id === id);
+      if (!i) return;
+      i.qty = Math.max(0, Number(i.qty || 0) + delta);
+      saveState();
+      renderProInventory();
+    }
+
+    function openInventoryModal(id) {
+      const item = id ? state.inventory.find(x => x.id === id) : null;
+      openModal(item ? 'Editar material' : 'Novo material', `
+        <label class="field-label">Nome do material</label>
+        <input id="inv-name" class="field" value="${item ? esc(item.name) : ''}" placeholder="Ex: Gel construtor nude">
+        <label class="field-label">Categoria</label>
+        <select id="inv-cat" class="field">
+          ${INV_CATEGORIES.map(cat => `<option value="${esc(cat)}" ${item && item.category === cat ? 'selected' : ''}>${esc(cat)}</option>`).join('')}
+        </select>
+        <div class="form-row">
+          <div><label class="field-label">Qtd atual</label><input id="inv-qty" class="field" type="number" value="${item ? Number(item.qty) : 1}"></div>
+          <div><label class="field-label">Qtd mínima (alerta)</label><input id="inv-min" class="field" type="number" value="${item ? Number(item.minQty) : 1}"></div>
+        </div>
+        <div class="form-row">
+          <div><label class="field-label">Unidade</label><input id="inv-unit" class="field" value="${item ? esc(item.unit) : 'un'}" placeholder="un, pote, rolo"></div>
+          <div><label class="field-label">Custo unit. (R$)</label><input id="inv-cost" class="field" type="number" step="0.01" value="${item ? Number(item.cost) : 0}"></div>
+        </div>
+        <label class="field-label">Observações / fornecedor</label>
+        <input id="inv-notes" class="field" value="${item ? esc(item.notes || '') : ''}">
+        ${!item ? '<label class="check-row"><input id="inv-to-fin" type="checkbox">Lançar compra inicial como despesa no Financeiro</label>' : ''}
+        <button class="btn btn-primary" style="margin-top:14px;" onclick="saveInventoryItem('${item ? esc(item.id) : ''}')">Salvar material</button>
+        ${item ? `
+          <button class="btn btn-warn btn-sm" style="margin-top:8px;" onclick="openRestockModal('${esc(item.id)}')">+ Repor estoque e lançar despesa</button>
+          <button class="btn btn-danger btn-sm" style="margin-top:8px;" onclick="deleteInventoryItem('${esc(item.id)}')">Excluir material</button>
+        ` : ''}
+      `);
+    }
+
+    function saveInventoryItem(id) {
+      const name = document.getElementById('inv-name').value.trim();
+      if (!name) return showToast('Informe o nome do material');
+      const data = {
+        name,
+        category: document.getElementById('inv-cat').value,
+        qty: Math.max(0, Number(document.getElementById('inv-qty').value || 0)),
+        minQty: Math.max(0, Number(document.getElementById('inv-min').value || 0)),
+        unit: document.getElementById('inv-unit').value.trim() || 'un',
+        cost: Number(document.getElementById('inv-cost').value || 0),
+        notes: document.getElementById('inv-notes').value.trim()
+      };
+      if (id) {
+        const existing = state.inventory.find(x => x.id === id);
+        if (existing) Object.assign(existing, data);
+        showToast('Material atualizado');
+      } else {
+        state.inventory.unshift({ id: uid('i'), ...data });
+        const toFin = document.getElementById('inv-to-fin');
+        if (toFin && toFin.checked && data.qty * data.cost > 0) {
+          state.transactions.unshift({
+            id: uid('t'), type: 'out', kind: 'stock',
+            title: `Estoque: ${data.name} (${data.qty} ${data.unit})`,
+            amount: data.qty * data.cost, method: 'Pix', date: isoOffset(0)
+          });
+        }
+        showToast('Material adicionado ao estoque!');
+      }
+      saveState();
+      closeModal();
+      renderProInventory();
+    }
+
+    function openRestockModal(id) {
+      const item = state.inventory.find(x => x.id === id);
+      if (!item) return;
+      openModal('Repor estoque', `
+        <div class="summary-box"><strong>${esc(item.name)}</strong><br>Atual: ${item.qty} ${esc(item.unit)}</div>
+        <div class="form-row">
+          <div><label class="field-label">Qtd comprada</label><input id="rs-qty" class="field" type="number" value="1"></div>
+          <div><label class="field-label">Valor total pago (R$)</label><input id="rs-val" class="field" type="number" step="0.01" value="${Number(item.cost || 0)}"></div>
+        </div>
+        <label class="check-row"><input id="rs-fin" type="checkbox" checked>Lançar como despesa no Financeiro</label>
+        <button class="btn btn-primary" style="margin-top:14px;" onclick="saveRestock('${esc(item.id)}')">Confirmar reposição</button>
+      `);
+    }
+
+    function saveRestock(id) {
+      const item = state.inventory.find(x => x.id === id);
+      if (!item) return;
+      const addQty = Math.max(1, Number(document.getElementById('rs-qty').value || 1));
+      const paid = Number(document.getElementById('rs-val').value || 0);
+      item.qty = Number(item.qty || 0) + addQty;
+      if (paid > 0) item.cost = Number((paid / addQty).toFixed(2));
+      if (document.getElementById('rs-fin').checked && paid > 0) {
+        state.transactions.unshift({
+          id: uid('t'), type: 'out', kind: 'stock',
+          title: `Reposição: ${item.name} (+${addQty} ${item.unit})`,
+          amount: paid, method: 'Pix', date: isoOffset(0)
+        });
+      }
+      saveState();
+      closeModal();
+      renderProInventory();
+      showToast('Estoque reposto!');
+    }
+
+    function deleteInventoryItem(id) {
+      openConfirmModal('Excluir material', 'Remover este item do estoque?', 'Excluir', () => {
+        state.inventory = state.inventory.filter(x => x.id !== id);
+        saveState();
+        renderProInventory();
+        showToast('Item removido');
+      });
+    }
+
+    /* ================= PROFISSIONAL: FINANCEIRO ================= */
+    function renderFinanceChart() {
+      const el = document.getElementById('fin-line-chart');
+      if (!el) return;
+      const byDate = {};
+      state.transactions
+        .filter(t => t.type === 'in')
+        .forEach(t => {
+          const d = t.date || isoOffset(0);
+          byDate[d] = (byDate[d] || 0) + Number(t.amount || 0);
+        });
+
+      const dates = Object.keys(byDate).sort();
+      let pts = [];
+      if (dates.length === 0) {
+        pts = [{ label: 'Início', val: 0 }, { label: 'Hoje', val: 0 }];
+      } else {
+        let running = 0;
+        const allPts = dates.map(d => {
+          running += byDate[d];
+          return { label: d.includes('-') ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : d, val: running };
+        });
+        pts = allPts.length === 1 ? [{ label: 'Início', val: 0 }, allPts[0]] : allPts.slice(-6);
+      }
+
+      const maxVal = Math.max(...pts.map(p => p.val), 100);
+      const xStart = 18, xEnd = 282, yTop = 16, yBottom = 64;
+      const stepX = pts.length > 1 ? (xEnd - xStart) / (pts.length - 1) : 0;
+      const coords = pts.map((p, i) => {
+        const x = xStart + stepX * i;
+        const y = yBottom - (p.val / maxVal) * (yBottom - yTop);
+        return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)), label: p.label };
+      });
+      const linePts = coords.map(c => `${c.x},${c.y}`).join(' ');
+      const areaPath = `M ${coords[0].x},${yBottom} ` + coords.map(c => `L ${c.x},${c.y}`).join(' ') + ` L ${coords[coords.length - 1].x},${yBottom} Z`;
+      const dots = coords.map((c, i) => `<circle cx="${c.x}" cy="${c.y}" r="${i === coords.length - 1 ? 4.5 : 3.2}" fill="#4d0e1c" stroke="#f7ebe5" stroke-width="1.2"/>`).join('');
+      const labels = coords.map((c, i) => {
+        const anchor = i === 0 ? 'start' : (i === coords.length - 1 ? 'end' : 'middle');
+        return `<text x="${c.x}" y="80" text-anchor="${anchor}" fill="#7a5158" font-size="9" font-family="Plus Jakarta Sans, sans-serif">${esc(c.label)}</text>`;
+      }).join('');
+
+      el.innerHTML = `
+        <svg viewBox="0 0 300 86" width="100%" height="86" aria-label="Evolução do faturamento">
+          <defs>
+            <linearGradient id="finAreaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#681729" stop-opacity="0.34"/>
+              <stop offset="100%" stop-color="#681729" stop-opacity="0.02"/>
+            </linearGradient>
+          </defs>
+          <line x1="${xStart}" y1="${yBottom}" x2="${xEnd}" y2="${yBottom}" stroke="rgba(77,14,28,0.14)" stroke-width="1"/>
+          <line x1="${xStart}" y1="${(yTop + yBottom) / 2}" x2="${xEnd}" y2="${(yTop + yBottom) / 2}" stroke="rgba(77,14,28,0.08)" stroke-dasharray="3 3" stroke-width="1"/>
+          <path d="${areaPath}" fill="url(#finAreaGrad)"/>
+          <polyline points="${linePts}" fill="none" stroke="#4d0e1c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          ${dots}
+          ${labels}
+        </svg>
+      `;
+    }
+
+    function renderProFinance() {
+      const { rev, exp, profit } = calcFinances();
+      document.getElementById('fin-rev-val').textContent = fmtBRL(rev);
+      document.getElementById('fin-exp-val').textContent = fmtBRL(exp);
+      const profEl = document.getElementById('fin-prof-val');
+      profEl.textContent = fmtBRL(profit);
+      profEl.style.color = profit >= 0 ? 'var(--success-text)' : 'var(--danger-text)';
+
+      renderFinanceChart();
+
+      const entries = Object.entries(state.serviceCounts);
+      const total = entries.reduce((s, [, c]) => s + c, 0) || 1;
+      document.getElementById('fin-top-services').innerHTML = entries
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5)
+        .map(([name, count]) => {
+          const pct = Math.round((count / total) * 100);
+          return `<div class="bar-row">
+            <div class="bar-meta"><span>${esc(name)} (${count})</span><span>${pct}%</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct}%;"></div></div>
+          </div>`;
+        }).join('') || '<div class="empty-msg">Nenhum atendimento concluído ainda.</div>';
+
+      const kindLabel = k => k === 'deposit' ? 'Sinal' : k === 'completion' ? 'Atend.' : k === 'stock' ? 'Estoque' : 'Manual';
+      document.getElementById('fin-tx-list').innerHTML = state.transactions.length
+        ? state.transactions.map(t => `
+          <div class="tx-row">
+            <div style="flex:1; min-width:0;">
+              <strong style="display:block; font-size:0.82rem;">${esc(t.title)}</strong>
+              <span style="font-size:0.71rem; color:var(--text-muted);">${kindLabel(t.kind)}${t.method ? ` • ${esc(t.method)}` : ''}${t.date ? ` • ${fmtDateSlash(t.date)}` : ''}</span>
+            </div>
+            <strong style="color:${t.type === 'in' ? 'var(--success-text)' : 'var(--danger-text)'}; white-space:nowrap;">
+              ${t.type === 'in' ? '+' : '−'}${fmtBRL(t.amount)}
+            </strong>
+            <button class="tx-del" title="Remover" onclick="deleteTx('${esc(t.id)}')">×</button>
+          </div>
+        `).join('')
+        : '<div class="empty-msg">Sem movimentações registradas.</div>';
+    }
+
+    function openTxModal(type) {
+      openModal(type === 'in' ? 'Nova receita' : 'Nova despesa', `
+        <label class="field-label">Descrição</label>
+        <input id="tx-title" class="field" placeholder="${type === 'in' ? 'Ex: Alongamento - Ana' : 'Ex: Gel construtor'}">
+        <label class="field-label">Valor (R$)</label>
+        <input id="tx-val" class="field" type="number" step="0.01" placeholder="0,00">
+        <label class="field-label">Forma de pagamento</label>
+        <select id="tx-method" class="field">${PAY_METHODS.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('')}</select>
+        <button class="btn btn-primary" style="margin-top:14px;" onclick="saveTx('${type}')">Registrar</button>
+      `);
+    }
+
+    function saveTx(type) {
+      const title = document.getElementById('tx-title').value.trim() || (type === 'in' ? 'Receita' : 'Despesa');
+      const amount = Number(document.getElementById('tx-val').value);
+      if (!amount || amount <= 0) return showToast('Informe um valor válido');
+      state.transactions.unshift({
+        id: uid('t'), type, kind: 'manual', title, amount,
+        method: document.getElementById('tx-method').value, date: isoOffset(0)
+      });
+      saveState();
+      closeModal();
+      renderProFinance();
+      showToast(type === 'in' ? 'Receita lançada!' : 'Despesa lançada!');
+    }
+
+    function deleteTx(id) {
+      openConfirmModal('Remover lançamento', 'Deseja excluir esta movimentação do financeiro?', 'Remover', () => {
+        state.transactions = state.transactions.filter(t => t.id !== id);
+        saveState();
+        renderProFinance();
+        showToast('Lançamento removido');
+      });
+    }
+
+    /* ================= MAIS & CONFIGURAÇÕES ================= */
+    function renderProMoreBadges() {
+      setBadge('more-inv-badge', state.inventory.filter(isLowStock).length);
+      setBadge('more-pending-badge', state.appointments.filter(a => a.status === 'Pendente').length);
+      setBadge('more-anam-badge', state.clients.filter(c => !(c.anamnesis && c.anamnesis.filled)).length);
+    }
+
+    function openSettingsModal() {
+      openModal('Configurações do estúdio', `
+        <label class="field-label">Seu WhatsApp (com DDD)</label>
+        <input id="set-wa" class="field" type="tel" value="${esc(state.settings.whatsapp || '')}" placeholder="Ex: (21) 99999-9999">
+        <label class="field-label">Percentual padrão do sinal (%)</label>
+        <input id="set-dep" class="field" type="number" min="0" max="100" value="${Number(state.settings.depositPercent || 0)}">
+        <p style="font-size:0.75rem; color:var(--text-muted); margin-top:6px;">
+          Use 0 se não quiser cobrar sinal. Esse valor é sugerido automaticamente em novos agendamentos.
+        </p>
+        <button class="btn btn-primary" style="margin-top:14px;" onclick="saveSettings()">Salvar configurações</button>
+      `);
+    }
+
+    function saveSettings() {
+      state.settings.whatsapp = document.getElementById('set-wa').value.trim();
+      state.settings.depositPercent = Math.max(0, Math.min(100, Number(document.getElementById('set-dep').value || 0)));
+      saveState();
+      closeModal();
+      showToast('Configurações salvas!');
+    }
+
+    function askResetDemo() {
+      openConfirmModal('Restaurar exemplos', 'Isso substitui todos os dados salvos neste celular pelos dados iniciais de exemplo (com solicitação pendente, estoque baixo e anamnese). Continuar?', 'Restaurar', () => {
+        state = defaultState();
+        saveState();
+        showView('view-pro-home');
+        showToast('Dados de exemplo restaurados');
+      });
+    }
+  </script>
+</body>
+</html>
