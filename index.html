@@ -2213,9 +2213,16 @@
         body.innerHTML = `
           <h3 style="font-size:1rem; margin-bottom:6px;">Horário e seus dados</h3>
           <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:8px;">${esc(svc.name)} • ${fmtDateShort(booking.date)}</p>
-          <div class="chips-grid">
-            ${TIME_SLOTS.map(t => `<button class="time-chip ${booking.time === t ? 'selected' : ''}" onclick="booking.time='${t}'; renderBookingStep();">${t}</button>`).join('')}
-          </div>
+        ${(() => {
+          const avRes = getAvailableSlotsForDate(booking.date);
+          if (!avRes.open) {
+            return `<p style="font-size:0.82rem; color:var(--text-muted); padding:10px 0;">${esc(avRes.reason)}</p>`;
+          }
+          return `<div class="chips-grid">
+            ${avRes.slots.map(t => `<button type="button" class="time-chip ${booking.time === t ? 'selected' : ''}" onclick="booking.time='${t}'; renderBookingStep();">${t}</button>`).join('')}
+          </div>`;
+        })()}
+
           <label class="field-label" for="book-name-input">Seu nome</label>
           <input id="book-name-input" class="field" type="text" placeholder="Ex: Maria Clara" value="${esc(booking.name)}" oninput="booking.name=this.value">
           <label class="field-label" for="book-phone-input">Seu WhatsApp</label>
