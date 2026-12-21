@@ -920,6 +920,7 @@
             <input id="login-cli-name" class="field" type="text" placeholder="Ex: Maria Clara">
           </div>
           <button class="btn btn-primary" style="margin-top:16px;" onclick="submitLogin()">Entrar →</button>
+          <button class="btn btn-soft btn-sm" style="margin-top:8px;" onclick="openForgotPassModal()">Esqueci minha senha</button>
           <button class="btn btn-soft btn-sm" style="margin-top:8px;" onclick="showView('view-welcome')">Voltar</button>
         </div>
       </div>
@@ -1831,6 +1832,63 @@
       saveState();
       showView('view-welcome');
       showToast('Sessão encerrada');
+    }
+
+        function openForgotPassModal() {
+      if (pendingRole === 'pro') {
+        openModal('Recuperar senha (Profissional)', `
+          <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:10px;">
+            Como o app ainda está salvo só neste celular, você pode definir uma nova senha agora.
+          </p>
+          <label class="field-label">Nova senha</label>
+          <input id="fp-pro-new" class="field" type="password" placeholder="Mínimo 4 caracteres">
+          <button class="btn btn-primary" style="margin-top:14px;" onclick="resetProPass()">Salvar nova senha</button>
+        `);
+      } else {
+        const currentPhone = document.getElementById('login-cli-phone').value.trim() || state.clientPhone || '';
+        openModal('Esqueci minha senha', `
+          <label class="field-label">Seu WhatsApp cadastrado</label>
+          <input id="fp-cli-phone" class="field" type="tel" value="${esc(currentPhone)}" placeholder="(21) 99999-9999">
+          <label class="field-label">Nova senha</label>
+          <input id="fp-cli-new" class="field" type="password" placeholder="Mínimo 4 caracteres">
+          <button class="btn btn-primary" style="margin-top:14px;" onclick="resetClientPass()">Redefinir senha</button>
+          ${cleanPhone(state.settings.whatsapp) ? `<button class="btn btn-wa btn-sm" style="margin-top:8px;" onclick="contactAphelia()">Pedir ajuda no WhatsApp</button>` : ''}
+        `);
+      }
+    }
+
+    function resetProPass() {
+      const np = document.getElementById('fp-pro-new').value;
+      if (!np || np.length < 4) return showToast('A senha deve ter pelo menos 4 caracteres');
+      if (!state.auth) state.auth = {};
+      state.auth.proPass = np;
+      saveState();
+      closeModal();
+      document.getElementById('login-pro-pass').value = np;
+      showToast('Nova senha salva!');
+    }
+
+    function resetClientPass() {
+      const phoneRaw = document.getElementById('fp-cli-phone').value.trim();
+      const phoneKey = cleanPhone(phoneRaw);
+      const np = document.getElementById('fp-cli-new').value;
+      if (!phoneKey || phoneKey.length < 10) return showToast('Informe um WhatsApp válido com DDD');
+      if (!np || np.length < 4) return showToast('A senha deve ter pelo menos 4 caracteres');
+
+      if (!state.auth) state.auth = {};
+      if (!state.auth.clientAccounts) state.auth.clientAccounts = {};
+      const existing = state.auth.clientAccounts[phoneKey];
+      state.auth.clientAccounts[phoneKey] = {
+        pass: np,
+        name: (existing && existing.name) || state.clientName || 'Cliente',
+        phone: phoneRaw
+      };
+      state.clientPhone = phoneRaw;
+      saveState();
+      closeModal();
+      document.getElementById('login-cli-phone').value = phoneRaw;
+      document.getElementById('login-cli-pass').value = np;
+      showToast('Senha redefinida! Agora é só entrar.');
     }
 
     /* ================= ÁREA DA CLIENTE ================= */
