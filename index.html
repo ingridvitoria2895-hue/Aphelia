@@ -1050,6 +1050,14 @@
         <button class="quick-btn" onclick="showView('view-pro-inventory')"><b>◫</b><span>Estoque</span><span id="quick-inv-badge" class="dot-count hidden">0</span></button>
         <button class="quick-btn" onclick="openNewClientModal()"><b>☺</b><span>+ Cliente</span></button>
       </div>
+      
+      <button class="dark-card" style="width:100%; display:flex; align-items:center; justify-content:space-between; text-align:left; cursor:pointer; padding:12px 14px;" onclick="showView('view-pro-services')">
+        <div>
+          <strong style="font-size:0.88rem; display:block;">Serviços e valores</strong>
+          <span style="font-size:0.74rem; color:var(--gold); opacity:0.9;">Conferir tabela e alterar preços</span>
+        </div>
+        <span style="color:var(--gold); font-size:1.2rem;">›</span>
+      </button>
 
       <div class="sec-head">
         <h3>Próximos atendimentos</h3>
@@ -1196,10 +1204,56 @@
       </div>
     </section>
 
+    <!-- 10B. PROFISSIONAL: SERVIÇOS E VALORES -->
+    <section id="view-pro-services" class="screen sheet-layout hidden">
+      <div style="padding: 18px 18px 14px;">
+        <div class="top-bar" style="margin-bottom:10px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <button class="icon-btn plain" onclick="showView('view-pro-home')">←</button>
+            <div>
+              <h1>Serviços</h1>
+              <div class="top-sub">Confira e altere os valores</div>
+            </div>
+          </div>
+          <button class="btn btn-gold btn-sm" style="width:auto;" onclick="openServiceModal()">+ Novo</button>
+        </div>
+        <div class="grid-3" style="margin-bottom:0;">
+          <div class="dark-card" style="margin-bottom:0; padding:10px;">
+            <div class="stat-label">Total</div>
+            <div class="stat-val sm" id="srv-total-val">0</div>
+          </div>
+          <div class="dark-card" style="margin-bottom:0; padding:10px;">
+            <div class="stat-label">Menor</div>
+            <div class="stat-val xs" id="srv-min-val">R$ 0</div>
+          </div>
+          <div class="dark-card" style="margin-bottom:0; padding:10px;">
+            <div class="stat-label">Maior</div>
+            <div class="stat-val xs" id="srv-max-val">R$ 0</div>
+          </div>
+        </div>
+      </div>
+      <div class="light-sheet">
+        <div id="srv-list"></div>
+        <div class="summary-box" style="margin-top:12px;">
+          <strong>Aviso importante:</strong> alterações salvas aqui valem na hora neste celular. Para que <strong>clientes em outros celulares</strong> também vejam os novos valores, toque em <strong>Copiar código p/ site</strong> e substitua o bloco <code>DEFAULT_SERVICES</code> no GitHub.
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-wa btn-sm" onclick="copyServicesWhatsApp()">Copiar p/ WhatsApp</button>
+          <button class="btn btn-primary btn-sm" onclick="copyServicesCode()">Copiar código p/ site</button>
+        </div>
+        <button class="btn btn-soft btn-sm" style="margin-top:8px;" onclick="resetDefaultServices()">Restaurar valores padrão</button>
+      </div>
+    </section>
+    
     <!-- 11. PROFISSIONAL: MAIS -->
     <section id="view-pro-more" class="screen hidden">
       <div class="top-bar"><h1>Mais opções</h1></div>
       <div class="menu-list">
+        <button class="menu-item" onclick="showView('view-pro-services')">
+          <span>Serviços e valores</span>
+          <span class="menu-right">›</span>
+        </button>
+        
         <button class="menu-item" onclick="showView('view-pro-inventory')">
           <span>Estoque de materiais</span>
           <span class="menu-right"><span id="more-inv-badge" class="dot-count hidden">0</span>›</span>
@@ -1326,7 +1380,7 @@
       'Verrugas ou lesões na planta do pé',
       'Inchaço, vermelhidão ou perda de sensibilidade'
     ];
-    const SERVICES = [
+        const DEFAULT_SERVICES = [
       { id: 'manicure', name: 'Manicure', desc: 'Cutilagem e esmaltação', price: 60, priceLabel: 'R$ 60,00' },
       { id: 'esmalte-gel', name: 'Esmaltação em gel', desc: 'Brilho e durabilidade', price: 90, priceLabel: 'R$ 90,00' },
       { id: 'alongamento', name: 'Alongamento', desc: 'Beleza e resistência', price: 140, priceLabel: 'R$ 140,00' },
@@ -1334,6 +1388,7 @@
       { id: 'nail-art', name: 'Nail Art', desc: 'Arte em cada detalhe', price: 20, priceLabel: 'R$ 20,00 +' },
       { id: 'spa-pes', name: 'SPA dos pés', desc: 'Relaxamento e cuidado', price: 70, priceLabel: 'R$ 70,00' }
     ];
+    let SERVICES = DEFAULT_SERVICES.map(s => ({ ...s }));
 
     let __uidSeq = 0;
     function uid(prefix) { return `${prefix}_${Date.now()}_${++__uidSeq}`; }
@@ -2165,7 +2220,7 @@
         <input id="ea-client" class="field" list="clients-datalist-edit" value="${esc(a.client)}">
         <datalist id="clients-datalist-edit">${state.clients.map(c => `<option value="${esc(c.name)}">`).join('')}</datalist>
         <label class="field-label">Serviço</label>
-        <select id="ea-service" class="field">
+        <select id="ea-service" class="field" onchange="syncEditApptPrice()">
           ${hasCustomService ? `<option value="${esc(a.service)}" selected>${esc(a.service)}</option>` : ''}
           ${serviceOptions}
         </select>
@@ -3233,6 +3288,204 @@
         saveState();
         showView('view-pro-home');
         showToast('Dados de exemplo restaurados');
+      });
+    }
+        /* ================= PROFISSIONAL: SERVIÇOS E VALORES ================= */
+    function fmtServiceLabel(price, isFrom) {
+      return fmtBRL(price) + (isFrom ? ' +' : '');
+    }
+
+    function normalizeService(s) {
+      const price = Math.max(0, Number(s && s.price || 0));
+      const isFrom = Boolean(s && (s.isFrom || String(s.priceLabel || '').includes('+')));
+      return {
+        id: String((s && s.id) || uid('srv')),
+        name: String((s && s.name) || 'Procedimento').trim() || 'Procedimento',
+        desc: String((s && s.desc) || '').trim(),
+        price,
+        isFrom,
+        priceLabel: fmtServiceLabel(price, isFrom)
+      };
+    }
+
+    function syncServicesRef() {
+      if (!Array.isArray(state.services) || !state.services.length) {
+        state.services = DEFAULT_SERVICES.map(normalizeService);
+      } else {
+        state.services = state.services.map(normalizeService);
+      }
+      SERVICES = state.services;
+    }
+
+    function parsePriceBR(val) {
+      let cleaned = String(val == null ? '' : val).trim().replace(/\s/g, '');
+      if (!cleaned) return NaN;
+      if (cleaned.includes(',')) cleaned = cleaned.replace(/\./g, '').replace(',', '.');
+      return Number(cleaned);
+    }
+
+    function syncEditApptPrice() {
+      const el = document.getElementById('ea-service');
+      if (!el) return;
+      const svc = SERVICES.find(s => s.name === el.value);
+      if (!svc) return;
+      document.getElementById('ea-price').value = svc.price;
+      document.getElementById('ea-deposit').value = Math.round(svc.price * Number(state.settings.depositPercent || 0) / 100);
+    }
+
+    function renderProServices() {
+      syncServicesRef();
+      const total = SERVICES.length;
+      const prices = SERVICES.map(s => Number(s.price || 0));
+      const minP = total ? Math.min(...prices) : 0;
+      const maxP = total ? Math.max(...prices) : 0;
+      const depPct = Number(state.settings.depositPercent || 0);
+
+      document.getElementById('srv-total-val').textContent = total;
+      document.getElementById('srv-min-val').textContent = fmtBRLShort(minP);
+      document.getElementById('srv-max-val').textContent = fmtBRLShort(maxP);
+
+      document.getElementById('srv-list').innerHTML = SERVICES.map(s => {
+        const depVal = Math.round(Number(s.price || 0) * depPct / 100);
+        return `
+          <div class="inv-card">
+            <div class="inv-top">
+              <div style="flex:1; min-width:0;">
+                <strong style="font-size:0.95rem; color:var(--burgundy);">${esc(s.name)}</strong>
+                ${s.desc ? `<div style="font-size:0.76rem; color:var(--text-muted); margin-top:2px;">${esc(s.desc)}</div>` : ''}
+                <div class="badge-row">
+                  <span class="badge neutral">${esc(s.priceLabel)}</span>
+                  ${s.isFrom ? '<span class="badge info">A partir de</span>' : ''}
+                  ${depPct > 0 ? `<span class="badge ok">Sinal ${depPct}%: ${fmtBRLShort(depVal)}</span>` : ''}
+                </div>
+              </div>
+              <button class="btn btn-soft btn-sm" style="width:auto;" onclick="openServiceModal('${esc(s.id)}')">Editar</button>
+            </div>
+            <div class="inv-controls">
+              <div style="display:flex; align-items:center; gap:6px; flex:1;">
+                <span style="font-size:0.84rem; font-weight:700; color:var(--burgundy);">R$</span>
+                <input id="srv-q-${esc(s.id)}" class="field" type="text" inputmode="decimal" value="${Number(s.price).toFixed(2).replace('.', ',')}" style="padding:8px 10px; font-size:0.9rem;">
+              </div>
+              <button class="btn btn-primary btn-sm" style="width:auto; padding:9px 14px;" onclick="saveQuickServicePrice('${esc(s.id)}')">Salvar valor</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function saveQuickServicePrice(id) {
+      const s = state.services.find(x => x.id === id);
+      const input = document.getElementById(`srv-q-${id}`);
+      if (!s || !input) return;
+      const val = parsePriceBR(input.value);
+      if (isNaN(val) || val < 0) return showToast('Digite um valor válido (ex: 120 ou 120,50)');
+      s.price = Number(val.toFixed(2));
+      s.priceLabel = fmtServiceLabel(s.price, s.isFrom);
+      SERVICES = state.services;
+      saveState();
+      renderProServices();
+      showToast(`${s.name} atualizado para ${s.priceLabel}!`);
+    }
+
+    function openServiceModal(id) {
+      const s = id ? state.services.find(x => x.id === id) : null;
+      openModal(s ? 'Editar procedimento' : 'Novo procedimento', `
+        <label class="field-label">Nome do procedimento</label>
+        <input id="sm-name" class="field" value="${s ? esc(s.name) : ''}" placeholder="Ex: Blindagem em gel">
+        <label class="field-label">Descrição curta</label>
+        <input id="sm-desc" class="field" value="${s ? esc(s.desc) : ''}" placeholder="Ex: Reforço e durabilidade">
+        <label class="field-label">Valor (R$)</label>
+        <input id="sm-price" class="field" type="text" inputmode="decimal" value="${s ? Number(s.price).toFixed(2).replace('.', ',') : ''}" placeholder="Ex: 110 ou 110,00">
+        <label class="check-row"><input id="sm-from" type="checkbox" ${s && s.isFrom ? 'checked' : ''}>Valor "a partir de" (mostrar + ao lado)</label>
+        <button class="btn btn-primary" style="margin-top:14px;" onclick="saveServiceItem('${s ? esc(s.id) : ''}')">Salvar procedimento</button>
+        ${s ? `<button class="btn btn-danger btn-sm" style="margin-top:8px;" onclick="deleteServiceItem('${esc(s.id)}')">Excluir procedimento</button>` : ''}
+      `);
+    }
+
+    function saveServiceItem(id) {
+      const name = document.getElementById('sm-name').value.trim();
+      const desc = document.getElementById('sm-desc').value.trim();
+      const price = parsePriceBR(document.getElementById('sm-price').value);
+      const isFrom = document.getElementById('sm-from').checked;
+      if (!name) return showToast('Informe o nome do procedimento');
+      if (isNaN(price) || price < 0) return showToast('Informe um valor válido');
+
+      const cleanPrice = Number(price.toFixed(2));
+      if (id) {
+        const existing = state.services.find(x => x.id === id);
+        if (existing) {
+          existing.name = name;
+          existing.desc = desc;
+          existing.price = cleanPrice;
+          existing.isFrom = isFrom;
+          existing.priceLabel = fmtServiceLabel(cleanPrice, isFrom);
+        }
+        showToast('Procedimento atualizado!');
+      } else {
+        state.services.push({
+          id: uid('srv'),
+          name,
+          desc,
+          price: cleanPrice,
+          isFrom,
+          priceLabel: fmtServiceLabel(cleanPrice, isFrom)
+        });
+        showToast('Procedimento adicionado!');
+      }
+      SERVICES = state.services;
+      saveState();
+      closeModal();
+      renderProServices();
+    }
+
+    function deleteServiceItem(id) {
+      if (state.services.length <= 1) {
+        return showToast('Mantenha pelo menos 1 procedimento cadastrado.');
+      }
+      const s = state.services.find(x => x.id === id);
+      if (!s) return;
+      openConfirmModal('Excluir procedimento', `Remover "${s.name}" da lista de serviços? Agendamentos já feitos continuarão intactos.`, 'Excluir', () => {
+        state.services = state.services.filter(x => x.id !== id);
+        SERVICES = state.services;
+        saveState();
+        renderProServices();
+        showToast('Procedimento excluído');
+      });
+    }
+
+    function copyTextWithFallback(text, title, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => {
+          openModal(title, `<textarea class="field" style="min-height:190px; font-size:0.78rem;" readonly onclick="this.select()">${esc(text)}</textarea><button class="btn btn-primary" style="margin-top:12px;" onclick="closeModal()">Fechar</button>`);
+        });
+      } else {
+        openModal(title, `<textarea class="field" style="min-height:190px; font-size:0.78rem;" readonly onclick="this.select()">${esc(text)}</textarea><button class="btn btn-primary" style="margin-top:12px;" onclick="closeModal()">Fechar</button>`);
+      }
+    }
+
+    function copyServicesWhatsApp() {
+      const lines = ['*Tabela de Valores — Aphelia Studio*', ''];
+      SERVICES.forEach(s => {
+        lines.push(`• *${s.name}* — ${s.priceLabel}${s.desc ? ` (${s.desc})` : ''}`);
+      });
+      copyTextWithFallback(lines.join('\n'), 'Tabela para WhatsApp', 'Tabela copiada para o WhatsApp!');
+    }
+
+    function copyServicesCode() {
+      const rows = SERVICES.map(s =>
+        `      { id: ${JSON.stringify(s.id)}, name: ${JSON.stringify(s.name)}, desc: ${JSON.stringify(s.desc)}, price: ${Number(s.price)}, priceLabel: ${JSON.stringify(s.priceLabel)} }`
+      );
+      const code = `    const DEFAULT_SERVICES = [\n${rows.join(',\n')}\n    ];`;
+      copyTextWithFallback(code, 'Código para o GitHub', 'Código copiado! Cole sobre DEFAULT_SERVICES no index.html.');
+    }
+
+    function resetDefaultServices() {
+      openConfirmModal('Restaurar valores padrão', 'Isso volta a lista para os 6 procedimentos iniciais do app. Continuar?', 'Restaurar', () => {
+        state.services = DEFAULT_SERVICES.map(normalizeService);
+        SERVICES = state.services;
+        saveState();
+        renderProServices();
+        showToast('Valores padrão restaurados!');
       });
     }
   </script>
