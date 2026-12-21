@@ -834,6 +834,101 @@
     }
     .follow-line { margin-top: 3px; }
     .follow-line strong { color: var(--burgundy); }
+
+        /* ---- AGENDA: ALTERNAR SEMANA / MÊS ---- */
+    .cal-mode-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .cal-month-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--burgundy);
+      text-transform: capitalize;
+    }
+    .cal-nav-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid rgba(90, 20, 36, 0.16);
+      background: #fff;
+      color: var(--burgundy);
+      font-size: 1rem;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .cal-toggle-btn {
+      border: 1px solid rgba(90, 20, 36, 0.22);
+      background: rgba(90, 20, 36, 0.06);
+      color: var(--burgundy);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .cal-month-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      margin-bottom: 12px;
+    }
+    .cal-wd {
+      text-align: center;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding-bottom: 4px;
+    }
+    .cal-day-cell {
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.65);
+      color: var(--burgundy);
+      font-size: 0.82rem;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+    }
+    .cal-day-cell.empty {
+      background: transparent;
+      cursor: default;
+      pointer-events: none;
+    }
+    .cal-day-cell.today {
+      border-color: var(--gold);
+    }
+    .cal-day-cell.active {
+      background: var(--burgundy);
+      color: var(--cream);
+    }
+    .cal-dots {
+      display: flex;
+      gap: 3px;
+      height: 5px;
+    }
+    .cal-dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+    }
+    .cal-dot.ok { background: var(--gold); }
+    .cal-dot.pend { background: #c2410c; }
+
   </style>
 </head>
 <body>
@@ -1124,6 +1219,15 @@
         </div>
       </div>
       <div class="light-sheet">
+        <div class="cal-mode-bar">
+          <div class="cal-month-nav">
+            <button type="button" class="cal-nav-btn" onclick="shiftAgendaMonth(-1)">‹</button>
+            <span id="cal-month-label">Dezembro 2026</span>
+            <button type="button" class="cal-nav-btn" onclick="shiftAgendaMonth(1)">›</button>
+          </div>
+          <button type="button" id="cal-mode-btn" class="cal-toggle-btn" onclick="toggleAgendaCalMode()">Ver mês</button>
+        </div>
+        <div id="cal-month-wrap" class="cal-month-grid hidden"></div>
         <div id="agenda-body"></div>
         <button class="btn btn-primary" style="margin-top: 14px;" onclick="openNewApptModal()">Novo agendamento +</button>
       </div>
@@ -3753,7 +3857,110 @@
     } else {
       showView('view-welcome');
     }
-  
+
+        /* ================= AGENDA: MODO SEMANA / MÊS ================= */
+    let agendaCalMode = 'week'; // 'week' ou 'month'
+    let agendaMonthCursor = null; // 'YYYY-MM'
+
+    function getAgendaDateStr() {
+      const inp = document.getElementById('agenda-date-input');
+      if (inp && inp.value) return inp.value;
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function ensureAgendaMonthCursor() {
+      if (!agendaMonthCursor) {
+        agendaMonthCursor = getAgendaDateStr().slice(0, 7);
+      }
+      return agendaMonthCursor;
+    }
+
+    function toggleAgendaCalMode() {
+      agendaCalMode = agendaCalMode === 'week' ? 'month' : 'week';
+      agendaMonthCursor = getAgendaDateStr().slice(0, 7);
+      renderAgendaMonthCalendar();
+    }
+
+    function shiftAgendaMonth(delta) {
+      const cur = ensureAgendaMonthCursor();
+      const [y, m] = cur.split('-').map(Number);
+      const dt = new Date(y, m - 1 + delta, 1);
+      agendaMonthCursor = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+      renderAgendaMonthCalendar();
+    }
+
+    function selectAgendaMonthDay(dateStr) {
+      const inp = document.getElementById('agenda-date-input');
+      if (inp) {
+        inp.value = dateStr;
+        inp.dispatchEvent(new Event('change'));
+      }
+      if (typeof selectedAgendaDate !== 'undefined') selectedAgendaDate = dateStr;
+      if (typeof renderProAgenda === 'function') renderProAgenda();
+      renderAgendaMonthCalendar();
+    }
+
+    function renderAgendaMonthCalendar() {
+      const labelEl = document.getElementById('cal-month-label');
+      const btnEl = document.getElementById('cal-mode-btn');
+      const gridEl = document.getElementById('cal-month-wrap');
+      const weekEl = document.getElementById('week-strip');
+      if (!labelEl || !btnEl || !gridEl) return;
+
+      const cur = ensureAgendaMonthCursor();
+      const [y, m] = cur.split('-').map(Number);
+      const monthDate = new Date(y, m - 1, 1);
+      labelEl.textContent = monthDate.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+
+      const isMonth = agendaCalMode === 'month';
+      btnEl.textContent = isMonth ? 'Ver semana' : 'Ver mês';
+      gridEl.classList.toggle('hidden', !isMonth);
+      if (weekEl) weekEl.classList.toggle('hidden', isMonth);
+      if (!isMonth) return;
+
+      const firstDay = new Date(y, m - 1, 1).getDay();
+      const daysInMonth = new Date(y, m, 0).getDate();
+      const selected = getAgendaDateStr();
+      const now = new Date();
+      const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+      const appts = (typeof state !== 'undefined' && Array.isArray(state.appointments)) ? state.appointments : [];
+      const dayMap = {};
+      appts.forEach(a => {
+        if (!a || !a.date) return;
+        if (!dayMap[a.date]) dayMap[a.date] = { ok: false, pend: false };
+        if (a.status === 'pending' || a.status === 'pendente') dayMap[a.date].pend = true;
+        else if (a.status !== 'canceled' && a.status !== 'cancelado') dayMap[a.date].ok = true;
+      });
+
+      const wds = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+      let html = wds.map(w => `<div class="cal-wd">${w}</div>`).join('');
+      for (let i = 0; i < firstDay; i++) {
+        html += `<div class="cal-day-cell empty"></div>`;
+      }
+      for (let d = 1; d <= daysInMonth; d++) {
+        const ds = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const info = dayMap[ds];
+        const cls = ['cal-day-cell'];
+        if (ds === todayStr) cls.push('today');
+        if (ds === selected) cls.push('active');
+        html += `
+          <button type="button" class="${cls.join(' ')}" onclick="selectAgendaMonthDay('${ds}')">
+            <span>${d}</span>
+            <span class="cal-dots">
+              ${info && info.ok ? '<span class="cal-dot ok"></span>' : ''}
+              ${info && info.pend ? '<span class="cal-dot pend"></span>' : ''}
+            </span>
+          </button>
+        `;
+      }
+      gridEl.innerHTML = html;
+    }
+
+    // Garante que o cabeçalho do mês atualize ao abrir a agenda
+    setTimeout(renderAgendaMonthCalendar, 150);
+
   </script>
-</body>
+ </body>
 </html>
