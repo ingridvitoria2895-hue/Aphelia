@@ -1447,6 +1447,10 @@
           <span>Fichas de anamnese pendentes</span>
           <span class="menu-right"><span id="more-anam-badge" class="dot-count hidden">0</span>›</span>
         </button>
+        <button class="menu-item" onclick="enableNotifications()">
+          <span>Ativar notificações neste celular</span>
+          <span class="menu-right">›</span>
+        </button>
         <button class="menu-item" onclick="openSettingsModal()">
           <span>Configurações (WhatsApp e sinal)</span>
           <span class="menu-right">›</span>
@@ -4328,8 +4332,44 @@ const takenRanges = !isPro ? [] : (state.appointments || [])
       }
     }
 
+    /* ---- NOTIFICAÇÕES ---- */
+    const VAPID_PUBLIC_KEY = 'BLaWlF6R4rEoXWizl3hJZ_jOTRm2ULpC76xzyAMffdXJXaJ2_ukWBwuF78ZtGVacb5oaOUypq2blBs3AOXKJ1UY';
+
+    async function enableNotifications() {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+        return openInfoModal('Notificações', 'Este navegador não permite notificações. No iPhone, adicione o app à tela de início e abra por lá.');
+      }
+      try {
+        if (await Notification.requestPermission() !== 'granted') {
+          return openInfoModal('Notificações bloqueadas', 'Libere as notificações deste site nas configurações do navegador e tente de novo.');
+        }
+        await navigator.serviceWorker.register('sw.js');
+        const reg = await navigator.serviceWorker.ready;
+        const key = Uint8Array.from(atob(VAPID_PUBLIC_KEY.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+        const subscription = await reg.pushManager.getSubscription()
+          || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+        await q(sb.from('push_subscriptions').upsert({ endpoint: subscription.endpoint, subscription: subscription.toJSON() }));
+        showToast('Notificações ativadas neste celular!');
+      } catch (e) {
+        console.warn(e);
+        showToast('Não foi possível ativar as notificações');
+      }
+    }
+
+    // ao sair da conta, este aparelho para de receber avisos
+    async function disableNotifications() {
+      try {
+        const reg = await navigator.serviceWorker.getRegistration();
+        const subscription = reg && await reg.pushManager.getSubscription();
+        if (!subscription) return;
+        await q(sb.from('push_subscriptions').delete().eq('endpoint', subscription.endpoint));
+        await subscription.unsubscribe();
+      } catch (e) { console.warn(e); }
+    }
+
     async function logout() {
       await flush();
+      if (isPro) await disableNotifications();
       try { await sb.auth.signOut(); } catch (e) {}
       session = null; isPro = false; synced = null;
       const { services, settings, availability } = state;
