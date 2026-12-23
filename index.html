@@ -2243,10 +2243,7 @@ ${(() => {
         <label class="field-label">Cliente</label>
         <input id="na-client" class="field" list="clients-datalist" placeholder="Digite ou selecione" value="${preClient ? esc(preClient.name) : ''}">
         <datalist id="clients-datalist">${state.clients.map(c => `<option value="${esc(c.name)}">`).join('')}</datalist>
-        <label class="field-label">Serviço</label>
-        <select id="na-service" class="field" onchange="syncNewApptPrice()">
-          ${SERVICES.map(s => `<option value="${s.id}" ${s.id === 'alongamento' ? 'selected' : ''}>${esc(s.name)} (${esc(s.priceLabel)})</option>`).join('')}
-        </select>
+        ${serviceChecks('na', [(SERVICES.find(s => s.id === 'alongamento') || SERVICES[0]).name])}
         <div class="form-row">
           <div><label class="field-label">Data</label><input id="na-date" class="field" type="date" value="${selectedAgendaDate}"></div>
           <div><label class="field-label">Horário</label><input id="na-time" class="field" type="time" value="15:00"></div>
@@ -2266,27 +2263,55 @@ ${(() => {
       `);
     }
 
-    function syncNewApptPrice() {
-      const svc = SERVICES.find(s => s.id === document.getElementById('na-service').value);
-      if (!svc) return;
-      document.getElementById('na-price').value = svc.price;
-      document.getElementById('na-deposit').value = Math.round(svc.price * Number(state.settings.depositPercent || 0) / 100);
+    /* ---- VÁRIOS SERVIÇOS E DESCONTO ---- */
+    const serviceNames = text => String(text || '').split(' + ').map(n => n.trim()).filter(Boolean);
+
+    function serviceChecks(prefix, selected, discount) {
+      // serviços que já foram excluídos continuam aparecendo no agendamento antigo
+      const names = [...new Set([...SERVICES.map(s => s.name), ...selected])];
+      return `<label class="field-label">Serviços (marque um ou mais)</label>
+        <div class="check-grid">${names.map(n => {
+          const svc = SERVICES.find(s => s.name === n);
+          return `<label class="check-row"><input type="checkbox" data-svc-${prefix} value="${esc(n)}" ${selected.includes(n) ? 'checked' : ''} onchange="syncApptTotal('${prefix}')">${esc(n)}${svc ? ` (${esc(svc.priceLabel)})` : ''}</label>`;
+        }).join('')}</div>
+        <label class="field-label">Desconto (R$)</label>
+        <input id="${prefix}-discount" class="field" type="number" step="0.01" min="0" value="${Number(discount || 0)}" oninput="syncApptTotal('${prefix}')">`;
+    }
+
+    function selectedServices(prefix) {
+      const names = Array.from(document.querySelectorAll(`[data-svc-${prefix}]:checked`)).map(el => el.value);
+      const found = names.map(n => SERVICES.find(s => s.name === n)).filter(Boolean);
+      return {
+        names,
+        text: names.join(' + '),
+        subtotal: found.reduce((sum, s) => sum + s.price, 0),
+        duration: found.reduce((sum, s) => sum + Number(s.duration || 60), 0) || 60,
+        discount: Math.max(0, Number(document.getElementById(`${prefix}-discount`).value || 0))
+      };
+    }
+
+    function syncApptTotal(prefix) {
+      const sel = selectedServices(prefix);
+      const total = Math.max(0, sel.subtotal - sel.discount);
+      document.getElementById(`${prefix}-price`).value = total;
+      document.getElementById(`${prefix}-deposit`).value = Math.round(total * Number(state.settings.depositPercent || 0) / 100);
     }
 
     function saveNewAppt() {
       const name = document.getElementById('na-client').value.trim() || 'Cliente';
       const c = ensureClient(name, '');
-      const svc = SERVICES.find(s => s.id === document.getElementById('na-service').value) || SERVICES[0];
+      const sel = selectedServices('na');
+      if (!sel.names.length) return showToast('Marque pelo menos um serviço');
       const date = document.getElementById('na-date').value || selectedAgendaDate;
       const time = document.getElementById('na-time').value || '15:00';
-      const price = Number(document.getElementById('na-price').value || svc.price);
+      const price = Number(document.getElementById('na-price').value || 0);
       const depositAmount = Number(document.getElementById('na-deposit').value || 0);
       const status = document.getElementById('na-status').value;
       const notes = document.getElementById('na-notes').value.trim();
 
       state.appointments.push({
         id: uid('a'), owner: 'pro', clientId: c.id, client: c.name,
-        service: svc.name, duration: svc.duration, date, time, price, depositAmount,
+        service: sel.text, duration: sel.duration, discount: sel.discount, date, time, price, depositAmount,
         depositPaid: false, depositMethod: '', paymentMethod: '', status, notes
       });
       selectedAgendaDate = date;
@@ -2301,8 +2326,6 @@ ${(() => {
       if (!a) return;
       const client = getClientById(a.clientId) || state.clients.find(c => norm(c.name) === norm(a.client));
       const remaining = getApptRemaining(a);
-      const serviceOptions = SERVICES.map(s => `<option value="${esc(s.name)}" ${s.name === a.service ? 'selected' : ''}>${esc(s.name)}</option>`).join('');
-      const hasCustomService = !SERVICES.some(s => s.name === a.service);
 
       openModal('Gerenciar agendamento', `
         <div class="summary-box">
@@ -2310,7 +2333,7 @@ ${(() => {
             <strong style="font-size:0.96rem;">${esc(a.client)}</strong>
             <div class="badge-row" style="margin-top:0;">${statusBadge(a.status)} ${depositBadge(a)}</div>
           </div>
-          <div>Total: <strong>${fmtBRL(a.price)}</strong> • ${a.depositPaid ? `Sinal pago: <strong>${fmtBRL(a.depositAmount)}</strong> (${esc(a.depositMethod || '-')}) • ` : ''}Restante: <strong>${fmtBRL(remaining)}</strong></div>
+          <div>Total: <strong>${fmtBRL(a.price)}</strong>${a.discount ? ` (desconto de ${fmtBRL(a.discount)})` : ''} • ${a.depositPaid ? `Sinal pago: <strong>${fmtBRL(a.depositAmount)}</strong> (${esc(a.depositMethod || '-')}) • ` : ''}Restante: <strong>${fmtBRL(remaining)}</strong></div>
           ${a.paymentMethod ? `<div>Forma de pagamento final: <strong>${esc(a.paymentMethod)}</strong></div>` : ''}
         </div>
 
@@ -2342,11 +2365,7 @@ ${(() => {
         <label class="field-label">Cliente</label>
         <input id="ea-client" class="field" list="clients-datalist-edit" value="${esc(a.client)}">
         <datalist id="clients-datalist-edit">${state.clients.map(c => `<option value="${esc(c.name)}">`).join('')}</datalist>
-        <label class="field-label">Serviço</label>
-        <select id="ea-service" class="field" onchange="syncEditApptPrice()">
-          ${hasCustomService ? `<option value="${esc(a.service)}" selected>${esc(a.service)}</option>` : ''}
-          ${serviceOptions}
-        </select>
+        ${serviceChecks('ea', serviceNames(a.service), a.discount)}
         <div class="form-row">
           <div><label class="field-label">Data</label><input id="ea-date" class="field" type="date" value="${esc(a.date)}"></div>
           <div><label class="field-label">Horário</label><input id="ea-time" class="field" type="time" value="${esc(a.time)}"></div>
@@ -2370,15 +2389,19 @@ ${(() => {
       const a = state.appointments.find(x => x.id === id);
       if (!a) return;
       const wanted = document.getElementById('ea-status').value;
+      const sel = selectedServices('ea');
+      if (!sel.names.length) return showToast('Marque pelo menos um serviço');
       const finishing = wanted === 'Concluído' && a.status !== 'Concluído';
       if (a.status === 'Concluído' && wanted !== 'Concluído') undoCompletion(a);
       const clientName = document.getElementById('ea-client').value.trim() || a.client;
       const c = ensureClient(clientName, '');
       a.clientId = c.id;
       a.client = c.name;
-      const newService = document.getElementById('ea-service').value;
-      if (newService !== a.service) a.duration = getServiceDurationMinutes(newService);
-      a.service = newService;
+      if (sel.text !== a.service) {
+        const same = [...sel.names].sort().join() === serviceNames(a.service).sort().join();
+        if (!same) { a.duration = sel.duration; a.service = sel.text; }
+      }
+      a.discount = sel.discount;
       a.date = document.getElementById('ea-date').value || a.date;
       a.time = document.getElementById('ea-time').value || a.time;
       a.price = Number(document.getElementById('ea-price').value || 0);
@@ -2522,7 +2545,7 @@ ${(() => {
           amount: rem, method, date: isoOffset(0)
         });
       }
-      state.serviceCounts[a.service] = (state.serviceCounts[a.service] || 0) + 1;
+      serviceNames(a.service).forEach(n => { state.serviceCounts[n] = (state.serviceCounts[n] || 0) + 1; });
 
       if (addPts) {
         const c = getClientById(a.clientId) || ensureClient(a.client, '');
@@ -3133,8 +3156,15 @@ ${(() => {
     }
 
     function materialsFields(a) {
-      const svc = SERVICES.find(s => s.name === a.service);
-      const list = svc ? recipeItems(svc.id) : [];
+      const merged = new Map();
+      serviceNames(a.service).forEach(n => {
+        const svc = SERVICES.find(s => s.name === n);
+        (svc ? recipeItems(svc.id) : []).forEach(r => {
+          const prev = merged.get(r.item.id);
+          merged.set(r.item.id, { item: r.item, qty: round4((prev ? prev.qty : 0) + r.qty) });
+        });
+      });
+      const list = [...merged.values()];
       if (!list.length) return '<div class="summary-box">Este serviço não tem ficha técnica, então o estoque não muda. Cadastre em <strong>Serviços e valores</strong>.</div>';
       return `<strong style="font-size:0.84rem; color:var(--burgundy);">Materiais usados (ajuste se precisar)</strong>` + list.map(r => `
         <label class="field-label">${esc(r.item.name)} (${esc(measureOf(r.item))})</label>
@@ -3165,7 +3195,7 @@ ${(() => {
       a.completedAt = '';
       a.paymentMethod = '';
       state.transactions = state.transactions.filter(t => !(t.apptId === a.id && t.kind === 'completion'));
-      if (state.serviceCounts[a.service] > 0) state.serviceCounts[a.service] -= 1;
+      serviceNames(a.service).forEach(n => { if (state.serviceCounts[n] > 0) state.serviceCounts[n] -= 1; });
     }
 
     function renderServiceCosts() {
@@ -3541,15 +3571,6 @@ ${(() => {
       if (!cleaned) return NaN;
       if (cleaned.includes(',')) cleaned = cleaned.replace(/\./g, '').replace(',', '.');
       return Number(cleaned);
-    }
-
-    function syncEditApptPrice() {
-      const el = document.getElementById('ea-service');
-      if (!el) return;
-      const svc = SERVICES.find(s => s.name === el.value);
-      if (!svc) return;
-      document.getElementById('ea-price').value = svc.price;
-      document.getElementById('ea-deposit').value = Math.round(svc.price * Number(state.settings.depositPercent || 0) / 100);
     }
 
     function renderProServices() {
@@ -4098,6 +4119,7 @@ const takenRanges = !isPro ? [] : (state.appointments || [])
     function openEditAppointmentModal(apptId) {
       const a = state.appointments.find(x => x.id === apptId);
       if (!a) return showToast('Agendamento não encontrado');
+      if (serviceNames(a.service).length > 1) return openInfoModal('Remarcar', 'Este horário tem mais de um serviço. Para remarcar, fale com o estúdio pelo WhatsApp.');
       const options = SERVICES.map(s => `<option value="${esc(s.id)}" ${s.name === a.service ? 'selected' : ''}>${esc(s.name)} (${esc(s.priceLabel)})</option>`).join('');
       openModal('Remarcar', `
         <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">O novo horário passa por aprovação do estúdio.</p>
@@ -4207,7 +4229,7 @@ const takenRanges = !isPro ? [] : (state.appointments || [])
           deposit_paid: Boolean(a.depositPaid), deposit_method: a.depositMethod || '',
           payment_method: a.paymentMethod || '', status: a.status || 'Pendente',
           notes: a.notes || '', completed_at: a.completedAt || null,
-          materials_used: a.materialsUsed || [], material_cost: Number(a.materialCost || 0)
+          discount: Number(a.discount || 0), materials_used: a.materialsUsed || [], material_cost: Number(a.materialCost || 0)
         })),
         blocks: av.blocks.map(b => ({
           id: b.id, date: b.date, start_time: b.start, end_time: b.end, reason: b.reason || ''
@@ -4287,7 +4309,7 @@ const takenRanges = !isPro ? [] : (state.appointments || [])
         depositAmount: Number(a.deposit_amount), depositPaid: a.deposit_paid,
         depositMethod: a.deposit_method, paymentMethod: a.payment_method, status: a.status,
         notes: a.notes, completedAt: a.completed_at || '',
-        materialsUsed: a.materials_used || [], materialCost: Number(a.material_cost || 0)
+        discount: Number(a.discount || 0), materialsUsed: a.materials_used || [], materialCost: Number(a.material_cost || 0)
       }));
       state.availability.blocks = blocks.map(b => ({
         id: b.id, date: b.date, start: hhmm(b.start_time), end: hhmm(b.end_time), reason: b.reason,
@@ -4304,7 +4326,7 @@ const takenRanges = !isPro ? [] : (state.appointments || [])
       })).sort((a, b) => b.date.localeCompare(a.date));
       state.serviceCounts = {};
       state.appointments.filter(a => a.status === 'Concluído').forEach(a => {
-        state.serviceCounts[a.service] = (state.serviceCounts[a.service] || 0) + 1;
+        serviceNames(a.service).forEach(n => { state.serviceCounts[n] = (state.serviceCounts[n] || 0) + 1; });
       });
       synced = snapshotOf(state);
     }
