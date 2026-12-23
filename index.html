@@ -2316,6 +2316,7 @@ ${(() => {
             </div>
             ${(a.status === 'Pendente' || a.status === 'Confirmado') ? `
               <div class="btn-row">
+                <button type="button" class="btn btn-soft btn-sm" onclick="openEditAppointmentModal('${a.id}')">Alterar / Remarcar</button>
                 <button class="btn btn-soft btn-sm" onclick="cancelClientAppt('${esc(a.id)}')">Cancelar</button>
                 <button class="btn btn-primary btn-sm" onclick="rescheduleClientAppt('${esc(a.id)}')">Remarcar</button>
               </div>
@@ -4186,7 +4187,7 @@ ${(() => {
       return 60;
     }
 
-    function getAvailableSlotsForDate(dateStr, durationMin = 60) {
+    function getAvailableSlotsForDate(dateStr, durationMin = 60, ignoreApptId = null) {
       const av = ensureAvailabilityState();
       if (!dateStr) return { open: false, reason: 'Escolha uma data primeiro.', slots: [] };
 
@@ -4213,9 +4214,9 @@ ${(() => {
       const breakStart = av.breakStart ? toMinutes(av.breakStart) : -1;
       const breakEnd = av.breakEnd ? toMinutes(av.breakEnd) : -1;
 
-      const takenRanges = (state.appointments || [])
-        .filter(a => a && a.date === dateStr && a.status !== 'Cancelado' && a.status !== 'Recusado')
-        .map(a => {
+const takenRanges = (state.appointments || [])
+        .filter(a => a && a.date === dateStr && a.status !== 'Cancelado' && a.status !== 'Recusado' && (!ignoreApptId || a.id !== ignoreApptId))
+  .map(a => {
           const s = toMinutes(a.time);
           const dur = a.duration ? Number(a.duration) : getServiceDurationMinutes(a.service);
           return { start: s, end: s + dur };
@@ -4275,6 +4276,94 @@ ${(() => {
       showToast(`Horário ${hhmm} selecionado`);
     }
 
+      /* ================= ALTERAR SOLICITAÇÃO / REMARCAR ================= */
+    function openEditAppointmentModal(apptId) {
+      const a = (state.appointments || []).find(x => x.id === apptId);
+      if (!a) return showToast('Agendamento não encontrado');
+
+      const svcOptions = SERVICES.map(s => `
+        <option value="${esc(s.id)}" ${s.name === a.service ? 'selected' : ''}>${esc(s.name)} (${esc(s.priceLabel)})</option>
+      `).join('');
+
+      openModal('Alterar solicitação', `
+        <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">
+          Ao alterar procedimento, data ou horário, o horário antigo é liberado automaticamente.
+        </p>
+
+        <label class="field-label">Procedimento</label>
+        <select id="edit-appt-svc" class="field" onchange="refreshEditApptSlots('${a.id}')">${svcOptions}</select>
+
+        <label class="field-label">Nova data</label>
+        <input id="edit-appt-date" class="field" type="date" value="${a.date}" onchange="refreshEditApptSlots('${a.id}')">
+
+        <label class="field-label">Horários disponíveis</label>
+        <input id="edit-appt-time" type="hidden" value="${a.time}">
+        <div id="edit-appt-slots"></div>
+
+        <button type="button" class="btn btn-primary" style="margin-top:14px;" onclick="saveEditedAppointment('${a.id}')">
+          Salvar alterações
+        </button>
+      `);
+
+      refreshEditApptSlots(a.id);
+    }
+
+    function refreshEditApptSlots(apptId) {
+      const svcId = document.getElementById('edit-appt-svc').value;
+      const dateStr = document.getElementById('edit-appt-date').value;
+      const timeInp = document.getElementById('edit-appt-time');
+      const wrap = document.getElementById('edit-appt-slots');
+      if (!wrap) return;
+
+      const svc = SERVICES.find(s => s.id === svcId) || SERVICES[0];
+      const dur = getServiceDurationMinutes(svc);
+      const res = getAvailableSlotsForDate(dateStr, dur, apptId);
+
+      if (!res.open) {
+        wrap.innerHTML = `<p style="font-size:0.82rem; color:var(--text-muted); padding:8px 0;">${esc(res.reason)}</p>`;
+        timeInp.value = '';
+        return;
+      }
+
+      if (!res.slots.includes(timeInp.value)) {
+        timeInp.value = res.slots[0] || '';
+      }
+
+      wrap.innerHTML = `
+        <div class="chips-grid" style="margin-top:6px;">
+          ${res.slots.map(t => `
+            <button type="button" class="time-chip ${timeInp.value === t ? 'selected' : ''}" onclick="document.getElementById('edit-appt-time').value='${t}'; this.parentElement.querySelectorAll('button').forEach(b=>b.classList.remove('selected')); this.classList.add('selected');">${t}</button>
+          `).join('')}
+        </div>
+        <p style="font-size:0.75rem; color:var(--text-muted); margin-top:6px;">Duração aprox.: ${dur} min</p>
+      `;
+    }
+
+    function saveEditedAppointment(apptId) {
+      const a = (state.appointments || []).find(x => x.id === apptId);
+      if (!a) return;
+
+      const svcId = document.getElementById('edit-appt-svc').value;
+      const date = document.getElementById('edit-appt-date').value;
+      const time = document.getElementById('edit-appt-time').value;
+      const svc = SERVICES.find(s => s.id === svcId);
+
+      if (!date || !time || !svc) {
+        return showToast('Escolha procedimento, data e um horário livre');
+      }
+
+      a.service = svc.name;
+      a.price = svc.price;
+      a.duration = getServiceDurationMinutes(svc);
+      a.date = date;
+      a.time = time;
+      saveState();
+      closeModal();
+      showToast('Solicitação alterada! Horário anterior liberado.');
+
+      if (typeof renderProAgenda === 'function') renderProAgenda();
+      if (typeof renderClientAppointments === 'function') renderClientAppointments();
+    }
   </script>
  </body>
 </html>
