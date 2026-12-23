@@ -1036,7 +1036,7 @@
 
         <div class="glass-card" style="text-align:left;">
           <div id="login-fields-pro" class="hidden">
-            <label class="field-label" style="margin-top:0;">E-mail ou usuário</label>
+            <label class="field-label" style="margin-top:0;">E-mail</label>
             <input id="login-pro-user" class="field" type="text" placeholder="Ex: ingrid@aphelia.com">
             <label class="field-label">Senha</label>
             <input id="login-pro-pass" class="field" type="password" placeholder="Sua senha">
@@ -1056,7 +1056,7 @@
             <label class="field-label" id="login-cli-email-label" style="margin-top:0;">E-mail *</label>
             <input id="login-cli-email" class="field" type="email" placeholder="seuemail@exemplo.com">
             <label class="field-label">Senha *</label>
-            <input id="login-cli-pass" class="field" type="password" placeholder="Mínimo 4 caracteres">
+            <input id="login-cli-pass" class="field" type="password" placeholder="Mínimo 6 caracteres">
           </div>
           <button id="login-submit-btn" class="btn btn-primary" style="margin-top:16px;" onclick="submitLogin()">Entrar →</button>
           <button id="login-forgot-btn" class="btn btn-soft btn-sm" style="margin-top:8px;" onclick="openForgotPassModal()">Esqueci minha senha</button>
@@ -1165,7 +1165,7 @@
         <button class="menu-item" onclick="openInfoModal('Orientações e cuidados', 'Evite usar as unhas como ferramentas, hidrate as cutículas diariamente e realize a manutenção entre 15 e 21 dias para manter o alongamento impecável.')"><span>Orientações e cuidados</span><span class="menu-right">›</span></button>
         <button class="menu-item" onclick="toggleClientHomeTab('sobre'); showView('view-client-home')"><span>Sobre a Aphelia</span><span class="menu-right">›</span></button>
         <button class="menu-item" onclick="contactAphelia()"><span>Fale conosco</span><span class="menu-right">›</span></button>
-        <button class="menu-item" onclick="showView('view-welcome')"><span>Trocar acesso (Profissional / Cliente)</span><span class="menu-right">›</span></button>
+        <button class="menu-item" onclick="logout()"><span>Sair da conta</span><span class="menu-right">›</span></button>
       </div>
     </section>
 
@@ -1422,14 +1422,7 @@
       </div>
       <div class="light-sheet">
         <div id="srv-list"></div>
-        <div class="summary-box" style="margin-top:12px;">
-          <strong>Aviso importante:</strong> alterações salvas aqui valem na hora neste celular. Para que <strong>clientes em outros celulares</strong> também vejam os novos valores, toque em <strong>Copiar código p/ site</strong> e substitua o bloco <code>DEFAULT_SERVICES</code> no GitHub.
-        </div>
-        <div class="btn-row">
-          <button class="btn btn-wa btn-sm" onclick="copyServicesWhatsApp()">Copiar p/ WhatsApp</button>
-          <button class="btn btn-primary btn-sm" onclick="copyServicesCode()">Copiar código p/ site</button>
-        </div>
-        <button class="btn btn-soft btn-sm" style="margin-top:8px;" onclick="resetDefaultServices()">Restaurar valores padrão</button>
+        <button class="btn btn-wa btn-sm" style="margin-top:12px;" onclick="copyServicesWhatsApp()">Copiar p/ WhatsApp</button>
       </div>
     </section>
     
@@ -1462,7 +1455,7 @@
       <div class="menu-list">
         <button class="menu-item" onclick="enterRole('client')"><span>Visualizar como cliente</span><span class="menu-right">›</span></button>
         <button class="menu-item" onclick="showView('view-welcome')"><span>Voltar à tela inicial</span><span class="menu-right">›</span></button>
-        <button class="menu-item" onclick="askResetDemo()"><span>Restaurar dados de exemplo</span><span class="menu-right">›</span></button>
+        <button class="menu-item" onclick="logout()"><span>Sair da conta</span><span class="menu-right">›</span></button>
       </div>
     </section>
 
@@ -1525,8 +1518,6 @@
   <div id="toast" class="toast hidden"></div>
 
   <script>
-    const STORAGE_KEY_V2 = 'aphelia_studio_v2';
-    const STORAGE_KEY_V1 = 'aphelia_studio_v1';
 
     const TIME_SLOTS = ['09:00', '10:30', '14:00', '15:30', '17:00'];
     const MONTHS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
@@ -1578,8 +1569,10 @@
     ];
     let SERVICES = DEFAULT_SERVICES.map(s => ({ ...s }));
 
-    let __uidSeq = 0;
-    function uid(prefix) { return `${prefix}_${Date.now()}_${++__uidSeq}`; }
+    function uid() {
+      return crypto.randomUUID ? crypto.randomUUID()
+        : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+    }
 
     function isoOffset(days) {
       const d = new Date();
@@ -1660,121 +1653,20 @@
       };
     }
 
-    function defaultState() {
+    function emptyState() {
       return {
         settings: { whatsapp: '', depositPercent: 30 },
-        clientName: '',
-        clientPhone: '',
-        points: 20,
-        clients: [
-          {
-            id: 'c_juliana', name: 'Juliana', phone: '', instagram: '@juliana', birthday: '',
-            origin: 'Instagram', points: 40, notes: 'Gosta de tons claros e delicados.',
-            anamnesis: {
-              filled: true, updatedAt: isoOffset(-15), allergies: 'Nenhuma relatada',
-              hypoallergenic: false, health: [], nails: ['Frágeis ou quebradiças'],
-              shape: 'Amendoada', length: 'Médio', stylePref: 'Nude, francesinha e brilho sutil',
-              handUse: 'Trabalho em escritório', photoConsent: 'Sim', notes: 'Manutenção a cada 18 dias.'
-            }
-          },
-          { id: 'c_beatriz', name: 'Beatriz', phone: '', instagram: '@beatriz', birthday: '', origin: 'Indicação', points: 30, notes: 'Prefere horários no fim da tarde.', anamnesis: emptyAnamnesis() },
-          { id: 'c_camila', name: 'Camila', phone: '', instagram: '', birthday: '', origin: 'Instagram', points: 20, notes: '', anamnesis: emptyAnamnesis() },
-          { id: 'c_amanda', name: 'Amanda', phone: '', instagram: '', birthday: '', origin: 'WhatsApp', points: 0, notes: 'Solicitou horário pelo app.', anamnesis: emptyAnamnesis() }
-        ],
-        appointments: [
-          { id: 'a_1', owner: 'pro', clientId: 'c_amanda', client: 'Amanda', service: 'Alongamento', date: isoOffset(1), time: '10:30', price: 140, depositAmount: 42, depositPaid: false, depositMethod: '', paymentMethod: '', status: 'Pendente', notes: 'Primeira vez no estúdio — confirmar disponibilidade.' },
-          { id: 'a_2', owner: 'pro', clientId: 'c_juliana', client: 'Juliana', service: 'Manutenção em gel', date: isoOffset(0), time: '14:30', price: 90, depositAmount: 27, depositPaid: true, depositMethod: 'Pix', paymentMethod: '', status: 'Confirmado', notes: 'Formato amendoado.' },
-          { id: 'a_3', owner: 'pro', clientId: 'c_beatriz', client: 'Beatriz', service: 'Alongamento', date: isoOffset(0), time: '17:00', price: 140, depositAmount: 42, depositPaid: false, depositMethod: '', paymentMethod: '', status: 'Confirmado', notes: '' },
-          { id: 'a_4', owner: 'pro', clientId: 'c_camila', client: 'Camila', service: 'Esmaltação em gel', date: isoOffset(-3), time: '14:00', price: 90, depositAmount: 27, depositPaid: true, depositMethod: 'Pix', paymentMethod: 'Pix', status: 'Concluído', completedAt: isoOffset(-3), finalRemaining: 63, notes: 'Cor bordô.' },
-          { id: 'a_5', owner: 'client', clientId: 'c_juliana', client: 'Juliana', service: 'Manutenção em gel', date: isoOffset(2), time: '15:30', price: 90, depositAmount: 27, depositPaid: false, depositMethod: '', paymentMethod: '', status: 'Pendente', notes: '' }
-        ],
-        inventory: [
-          { id: 'i_1', name: 'Gel construtor nude', category: 'Géis & Bases', qty: 2, minQty: 2, unit: 'pote', cost: 48, notes: 'Conferir validade' },
-          { id: 'i_2', name: 'Fibra de vidro (rolo)', category: 'Fibra & Moldes', qty: 1, minQty: 2, unit: 'rolo', cost: 35, notes: 'Repor essa semana' },
-          { id: 'i_3', name: 'Top Coat brilho', category: 'Géis & Bases', qty: 3, minQty: 1, unit: 'frasco', cost: 32, notes: '' },
-          { id: 'i_4', name: 'Prep / Higienizador', category: 'Preparadores', qty: 1, minQty: 1, unit: 'frasco', cost: 22, notes: '' },
-          { id: 'i_5', name: 'Primer adesivador', category: 'Preparadores', qty: 2, minQty: 1, unit: 'frasco', cost: 24, notes: '' },
-          { id: 'i_6', name: 'Lixas descartáveis 100/180', category: 'Descartáveis', qty: 18, minQty: 10, unit: 'un', cost: 1.5, notes: '' },
-          { id: 'i_7', name: 'Óleo de cutícula', category: 'Outros', qty: 2, minQty: 1, unit: 'frasco', cost: 18, notes: '' }
-        ],
-        transactions: [
-          { id: 't_1', type: 'in', kind: 'deposit', apptId: 'a_4', title: 'Sinal: Camila • Esmaltação em gel', amount: 27, method: 'Pix', date: isoOffset(-6) },
-          { id: 't_2', type: 'in', kind: 'completion', apptId: 'a_4', title: 'Atendimento: Camila • Esmaltação em gel', amount: 63, method: 'Pix', date: isoOffset(-3) },
-          { id: 't_3', type: 'in', kind: 'deposit', apptId: 'a_2', title: 'Sinal: Juliana • Manutenção em gel', amount: 27, method: 'Pix', date: isoOffset(-1) },
-          { id: 't_4', type: 'in', kind: 'manual', title: 'Atendimentos anteriores do mês', amount: 1120, method: 'Pix', date: isoOffset(-10) },
-          { id: 't_5', type: 'out', kind: 'stock', title: 'Reposição de géis e preparadores', amount: 240, method: 'Pix', date: isoOffset(-12) },
-          { id: 't_6', type: 'out', kind: 'manual', title: 'Descartáveis e higienização', amount: 85, method: 'Pix', date: isoOffset(-8) }
-        ],
-        serviceCounts: { 'Alongamento': 6, 'Manutenção em gel': 5, 'Esmaltação em gel': 4, 'SPA dos pés': 2, 'Manicure': 2 }
+        clientName: '', clientPhone: '', points: 0,
+        clients: [], appointments: [], inventory: [], transactions: [], serviceCounts: {},
+        services: DEFAULT_SERVICES.map(s => ({ ...s })),
+        availability: { days: [2, 3, 4, 5, 6], start: '09:00', end: '19:00', breakStart: '12:00', breakEnd: '13:00', slotStep: 30, blocks: [] }
       };
     }
 
-    function migrateFromV1(v1) {
-      const fresh = defaultState();
-      const clientsMap = {};
-      const clients = [];
-      (v1.appointments || []).forEach(a => {
-        const key = norm(a.client || 'Cliente');
-        if (!clientsMap[key]) {
-          const c = { id: uid('c'), name: a.client || 'Cliente', phone: '', instagram: '', birthday: '', origin: '', points: 0, notes: '', anamnesis: emptyAnamnesis() };
-          clientsMap[key] = c;
-          clients.push(c);
-        }
-      });
-      const appts = (v1.appointments || []).map(a => {
-        const c = clientsMap[norm(a.client || 'Cliente')];
-        return {
-          id: String(a.id || uid('a')), owner: a.owner || 'pro', clientId: c ? c.id : '',
-          client: a.client || 'Cliente', service: a.service || 'Alongamento',
-          date: a.date || isoOffset(0), time: a.time || '14:00', price: Number(a.price || 0),
-          depositAmount: Math.round(Number(a.price || 0) * 0.3), depositPaid: false,
-          depositMethod: '', paymentMethod: '', status: a.status || 'Confirmado', notes: ''
-        };
-      });
-      return {
-        settings: fresh.settings,
-        clientName: v1.clientName || '',
-        clientPhone: '',
-        points: Number(v1.points || 0),
-        clients: clients.length ? clients : fresh.clients,
-        appointments: appts,
-        inventory: fresh.inventory,
-        transactions: (v1.transactions || []).map(t => ({
-          id: String(t.id || uid('t')), type: t.type, kind: 'manual',
-          title: t.title, amount: Number(t.amount || 0), method: '', date: isoOffset(0)
-        })),
-        serviceCounts: v1.serviceCounts || fresh.serviceCounts
-      };
-    }
+    // apaga os exemplos que ficaram salvos no aparelho durante os testes
+    try { ['aphelia_studio_v1', 'aphelia_studio_v2'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
 
-    function loadState() {
-      try {
-        const rawV2 = localStorage.getItem(STORAGE_KEY_V2);
-        if (rawV2) {
-          const s = JSON.parse(rawV2);
-          s.settings = Object.assign({ whatsapp: '', depositPercent: 30 }, s.settings || {});
-          s.clients = Array.isArray(s.clients) ? s.clients : [];
-          s.appointments = Array.isArray(s.appointments) ? s.appointments : [];
-          s.inventory = Array.isArray(s.inventory) ? s.inventory : [];
-          s.transactions = Array.isArray(s.transactions) ? s.transactions : [];
-          s.serviceCounts = s.serviceCounts || {};
-          return s;
-        }
-        const rawV1 = localStorage.getItem(STORAGE_KEY_V1);
-        if (rawV1) {
-          const migrated = migrateFromV1(JSON.parse(rawV1));
-          localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(migrated));
-          return migrated;
-        }
-      } catch (e) {}
-      return defaultState();
-    }
-
-    function saveState() {
-      try { localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(state)); } catch (e) {}
-    }
-
-    let state = loadState();
+    let state = emptyState();
     let currentView = 'view-welcome';
     let apptTab = 'next';
     let agendaMode = 'dia';
@@ -1784,7 +1676,7 @@
     let selectedClientId = null;
     let clientDetailTab = 'dados';
     let invCategory = 'Todos';
-    let booking = { step: 1, serviceId: 'alongamento', date: isoOffset(1), time: '14:00', name: '', phone: '' };
+    let booking = { step: 1, serviceId: 'alongamento', date: isoOffset(1), time: '', name: '', phone: '' };
     let __confirmCb = null;
 
     /* ---- UTILITÁRIOS ---- */
@@ -1922,206 +1814,18 @@
     }
 
     function enterRole(role) {
+      if (session && role === 'client') return showView('view-client-home');
+      if (session && role === 'pro' && isPro) return showView('view-pro-home');
       pendingRole = role;
-      const isPro = role === 'pro';
-      document.getElementById('login-title').textContent = isPro ? 'Área Profissional' : 'Área da Cliente';
-      document.getElementById('login-sub').textContent = isPro
-        ? 'Entre com seu acesso do estúdio'
-        : 'Entre com seu e-mail ou crie sua conta';
-      document.getElementById('login-fields-pro').classList.toggle('hidden', !isPro);
-      document.getElementById('login-fields-client').classList.toggle('hidden', isPro);
-      document.getElementById('login-forgot-btn').classList.remove('hidden');
-      document.getElementById('login-submit-btn').textContent = 'Entrar →';
-
-      if (isPro) {
-        document.getElementById('login-pro-user').value = (state.auth && state.auth.proUser) || '';
-        document.getElementById('login-pro-pass').value = '';
-      } else {
-        document.getElementById('login-cli-email').value = (state.auth && state.auth.clientEmail) || '';
-        document.getElementById('login-cli-pass').value = '';
-        document.getElementById('login-cli-name').value = state.clientName || '';
-        document.getElementById('login-cli-phone').value = state.clientPhone || '';
-        setClientAuthMode('login');
-      }
-      showView('view-login');
-    }
-
-    function submitLogin() {
-      if (!state.auth) state.auth = { loggedIn: false, role: '', proUser: '', proPass: '', clientEmail: '', clientAccounts: {} };
-      if (!state.auth.clientAccounts) state.auth.clientAccounts = {};
-
-      if (pendingRole === 'pro') {
-        const user = document.getElementById('login-pro-user').value.trim();
-        const pass = document.getElementById('login-pro-pass').value;
-        if (!user || !pass) return showToast('Preencha usuário e senha');
-        if (state.auth.proPass && state.auth.proPass !== pass) {
-          return showToast('Senha incorreta');
-        }
-        state.auth.proUser = user;
-        state.auth.proPass = pass;
-        state.auth.loggedIn = true;
-        state.auth.role = 'pro';
-        saveState();
-        showView('view-pro-home');
-        showToast('Bem-vinda de volta, Ingrid!');
-        return;
-      }
-
-      const email = document.getElementById('login-cli-email').value.trim().toLowerCase();
-      const pass = document.getElementById('login-cli-pass').value;
-      if (!email || !email.includes('@')) return showToast('Informe um e-mail válido');
-      if (!pass || pass.length < 4) return showToast('A senha deve ter pelo menos 4 caracteres');
-
-      if (clientAuthMode === 'register') {
-        const name = document.getElementById('login-cli-name').value.trim();
-        const phoneRaw = document.getElementById('login-cli-phone').value.trim();
-        const phoneKey = cleanPhone(phoneRaw);
-        if (!name) return showToast('Informe seu nome completo');
-        if (!phoneKey || phoneKey.length < 10) return showToast('WhatsApp obrigatório (com DDD)');
-        if (state.auth.clientAccounts[email]) {
-          return showToast('Este e-mail já tem conta. Toque em "Entrar".');
-        }
-
-        state.auth.clientAccounts[email] = { email, pass, name, phone: phoneRaw };
-        state.auth.clientEmail = email;
-        state.clientName = name;
-        state.clientPhone = phoneRaw;
-        ensureClient(name, phoneRaw);
-        state.auth.loggedIn = true;
-        state.auth.role = 'client';
-        saveState();
-        showView('view-client-home');
-        showToast(`Conta criada! Bem-vinda, ${name}!`);
-      } else {
-        const acc = state.auth.clientAccounts[email];
-        if (!acc) return showToast('E-mail não encontrado. Toque em "Criar conta".');
-        if (acc.pass !== pass) return showToast('Senha incorreta');
-        state.auth.clientEmail = email;
-        state.clientName = acc.name;
-        state.clientPhone = acc.phone;
-        state.auth.loggedIn = true;
-        state.auth.role = 'client';
-        saveState();
-        showView('view-client-home');
-        showToast(`Bem-vinda de volta, ${acc.name}!`);
-      }
-    }
-
-    function openForgotPassModal() {
-      if (pendingRole === 'pro') {
-        openModal('Recuperar senha (Profissional)', `
-          <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:10px;">
-            Como o app ainda está salvo só neste celular, você pode definir uma nova senha agora.
-          </p>
-          <label class="field-label">Nova senha</label>
-          <input id="fp-pro-new" class="field" type="password" placeholder="Mínimo 4 caracteres">
-          <button class="btn btn-primary" style="margin-top:14px;" onclick="resetProPass()">Salvar nova senha</button>
-        `);
-      } else {
-        const currentEmail = document.getElementById('login-cli-email').value.trim().toLowerCase() || (state.auth && state.auth.clientEmail) || '';
-        openModal('Esqueci minha senha', `
-          <label class="field-label">Seu e-mail cadastrado</label>
-          <input id="fp-cli-email" class="field" type="email" value="${esc(currentEmail)}" placeholder="seuemail@exemplo.com">
-          <label class="field-label">Nova senha</label>
-          <input id="fp-cli-new" class="field" type="password" placeholder="Mínimo 4 caracteres">
-          <button class="btn btn-primary" style="margin-top:14px;" onclick="resetClientPass()">Redefinir senha</button>
-          ${cleanPhone(state.settings.whatsapp) ? `<button class="btn btn-wa btn-sm" style="margin-top:8px;" onclick="contactAphelia()">Pedir ajuda no WhatsApp</button>` : ''}
-        `);
-      }
-    }
-
-    function resetProPass() {
-      const np = document.getElementById('fp-pro-new').value;
-      if (!np || np.length < 4) return showToast('A senha deve ter pelo menos 4 caracteres');
-      if (!state.auth) state.auth = {};
-      state.auth.proPass = np;
-      saveState();
-      closeModal();
-      document.getElementById('login-pro-pass').value = np;
-      showToast('Nova senha salva!');
-    }
-
-    function resetClientPass() {
-      const email = document.getElementById('fp-cli-email').value.trim().toLowerCase();
-      const np = document.getElementById('fp-cli-new').value;
-      if (!email || !email.includes('@')) return showToast('Informe um e-mail válido');
-      if (!np || np.length < 4) return showToast('A senha deve ter pelo menos 4 caracteres');
-      if (!state.auth || !state.auth.clientAccounts || !state.auth.clientAccounts[email]) {
-        return showToast('E-mail não encontrado. Crie sua conta primeiro.');
-      }
-      state.auth.clientAccounts[email].pass = np;
-      saveState();
-      closeModal();
-      document.getElementById('login-cli-email').value = email;
-      document.getElementById('login-cli-pass').value = np;
+      const pro = role === 'pro';
+      document.getElementById('login-title').textContent = pro ? 'Área Profissional' : 'Área da Cliente';
+      document.getElementById('login-sub').textContent = pro ? 'Entre com seu acesso do estúdio' : 'Entre com seu e-mail ou crie sua conta';
+      document.getElementById('login-fields-pro').classList.toggle('hidden', !pro);
+      document.getElementById('login-fields-client').classList.toggle('hidden', pro);
+      document.getElementById('login-pro-pass').value = '';
+      document.getElementById('login-cli-pass').value = '';
       setClientAuthMode('login');
-      showToast('Senha redefinida! Agora é só entrar.');
-    }
-    
-    function logoutApp() {
-      if (!state.auth) state.auth = {};
-      state.auth.loggedIn = false;
-      state.auth.role = '';
-      saveState();
-      showView('view-welcome');
-      showToast('Sessão encerrada');
-    }
-
-        function openForgotPassModal() {
-      if (pendingRole === 'pro') {
-        openModal('Recuperar senha (Profissional)', `
-          <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:10px;">
-            Como o app ainda está salvo só neste celular, você pode definir uma nova senha agora.
-          </p>
-          <label class="field-label">Nova senha</label>
-          <input id="fp-pro-new" class="field" type="password" placeholder="Mínimo 4 caracteres">
-          <button class="btn btn-primary" style="margin-top:14px;" onclick="resetProPass()">Salvar nova senha</button>
-        `);
-      } else {
-        const currentPhone = document.getElementById('login-cli-phone').value.trim() || state.clientPhone || '';
-        openModal('Esqueci minha senha', `
-          <label class="field-label">Seu WhatsApp cadastrado</label>
-          <input id="fp-cli-phone" class="field" type="tel" value="${esc(currentPhone)}" placeholder="(21) 99999-9999">
-          <label class="field-label">Nova senha</label>
-          <input id="fp-cli-new" class="field" type="password" placeholder="Mínimo 4 caracteres">
-          <button class="btn btn-primary" style="margin-top:14px;" onclick="resetClientPass()">Redefinir senha</button>
-          ${cleanPhone(state.settings.whatsapp) ? `<button class="btn btn-wa btn-sm" style="margin-top:8px;" onclick="contactAphelia()">Pedir ajuda no WhatsApp</button>` : ''}
-        `);
-      }
-    }
-
-    function resetProPass() {
-      const np = document.getElementById('fp-pro-new').value;
-      if (!np || np.length < 4) return showToast('A senha deve ter pelo menos 4 caracteres');
-      if (!state.auth) state.auth = {};
-      state.auth.proPass = np;
-      saveState();
-      closeModal();
-      document.getElementById('login-pro-pass').value = np;
-      showToast('Nova senha salva!');
-    }
-
-    function resetClientPass() {
-      const phoneRaw = document.getElementById('fp-cli-phone').value.trim();
-      const phoneKey = cleanPhone(phoneRaw);
-      const np = document.getElementById('fp-cli-new').value;
-      if (!phoneKey || phoneKey.length < 10) return showToast('Informe um WhatsApp válido com DDD');
-      if (!np || np.length < 4) return showToast('A senha deve ter pelo menos 4 caracteres');
-
-      if (!state.auth) state.auth = {};
-      if (!state.auth.clientAccounts) state.auth.clientAccounts = {};
-      const existing = state.auth.clientAccounts[phoneKey];
-      state.auth.clientAccounts[phoneKey] = {
-        pass: np,
-        name: (existing && existing.name) || state.clientName || 'Cliente',
-        phone: phoneRaw
-      };
-      state.clientPhone = phoneRaw;
-      saveState();
-      closeModal();
-      document.getElementById('login-cli-phone').value = phoneRaw;
-      document.getElementById('login-cli-pass').value = np;
-      showToast('Senha redefinida! Agora é só entrar.');
+      showView('view-login');
     }
 
     /* ================= ÁREA DA CLIENTE ================= */
@@ -2152,7 +1856,7 @@
         step: 1,
         serviceId: serviceId || booking.serviceId || 'alongamento',
         date: isoOffset(1),
-        time: '14:00',
+        time: '',
         name: state.clientName || '',
         phone: state.clientPhone || ''
       };
@@ -2212,7 +1916,7 @@
         `;
       } else if (booking.step === 3) {
         body.innerHTML = `
-          <h3 style="font-size:1rem; margin-bottom:6px;">Horário e seus dados</h3>
+          <h3 style="font-size:1rem; margin-bottom:6px;">Escolha o horário</h3>
 <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:8px;">${esc(svc.name)} · ${fmtDateShort(booking.date)} · duração aprox. ${getServiceDurationMinutes(svc)} min</p>
 ${(() => {
              const svcDur = getServiceDurationMinutes(svc);
@@ -2225,13 +1929,9 @@ ${(() => {
           </div>`;
         })()}
 
-          <label class="field-label" for="book-name-input">Seu nome</label>
-          <input id="book-name-input" class="field" type="text" placeholder="Ex: Maria Clara" value="${esc(booking.name)}" oninput="booking.name=this.value">
-          <label class="field-label" for="book-phone-input">Seu WhatsApp</label>
-          <input id="book-phone-input" class="field" type="tel" placeholder="Ex: (21) 99999-9999" value="${esc(booking.phone)}" oninput="booking.phone=this.value">
           <div class="btn-row" style="margin-top:16px;">
             <button class="btn btn-soft" onclick="bookingBack()">Voltar</button>
-            <button class="btn btn-primary" onclick="booking.step=4; renderBookingStep();">Continuar →</button>
+            <button class="btn btn-primary" onclick="goToReview()">Continuar →</button>
           </div>
         `;
       } else {
@@ -2255,34 +1955,41 @@ ${(() => {
       }
     }
 
-    function confirmBooking(sendWA) {
+    function goToReview() {
       const svc = SERVICES.find(s => s.id === booking.serviceId) || SERVICES[0];
-      const name = (booking.name || state.clientName || 'Cliente').trim();
-      const phone = (booking.phone || state.clientPhone || '').trim();
-      if (booking.name && booking.name.trim()) state.clientName = booking.name.trim();
-      if (phone) state.clientPhone = phone;
+      if (!getAvailableSlotsForDate(booking.date, svc.duration).slots.includes(booking.time)) return showToast('Escolha um horário');
+      booking.step = 4;
+      renderBookingStep();
+    }
 
-      const c = ensureClient(name, phone);
+    let sending = false;
+    async function confirmBooking(sendWA) {
+      if (isPro) return showToast('Como profissional, use "Novo agendamento" na agenda');
+      if (sending) return;
+      sending = true;
+      const svc = SERVICES.find(s => s.id === booking.serviceId) || SERVICES[0];
       const depVal = Math.round(svc.price * Number(state.settings.depositPercent || 0) / 100);
-
-      state.appointments.unshift({
-        id: uid('a'), owner: 'client', clientId: c.id, client: c.name,
-        service: svc.name, date: booking.date, time: booking.time, price: svc.price,
-        depositAmount: depVal, depositPaid: false, depositMethod: '', paymentMethod: '',
-        status: 'Pendente', notes: ''
-      });
-      saveState();
-
-      if (sendWA) {
-        const wa = cleanPhone(state.settings.whatsapp);
-        if (wa) {
-          const msg = encodeURIComponent(`Olá! Acabei de solicitar um agendamento no Aphelia Studio:\nServiço: ${svc.name}\nData: ${fmtDateShort(booking.date)} às ${booking.time}\nNome: ${c.name}${depVal > 0 ? `\nSinal (${state.settings.depositPercent}%): ${fmtBRL(depVal)}` : ''}`);
-          window.open(`https://wa.me/${wa}?text=${msg}`, '_blank');
+      const wa = cleanPhone(state.settings.whatsapp);
+      const win = sendWA && wa ? window.open('', '_blank') : null;
+      try {
+        await q(sb.rpc('request_booking', { p_service: svc.id, p_date: booking.date, p_time: booking.time }));
+        if (win) {
+          const msg = encodeURIComponent(`Olá! Acabei de solicitar um agendamento no Aphelia Studio:\nServiço: ${svc.name}\nData: ${fmtDateShort(booking.date)} às ${booking.time}\nNome: ${state.clientName}${depVal > 0 ? `\nSinal (${state.settings.depositPercent}%): ${fmtBRL(depVal)}` : ''}`);
+          win.location = `https://wa.me/${wa}?text=${msg}`;
         }
+        await reload();
+        apptTab = 'next';
+        showView('view-client-appointments');
+        showToast('Solicitação enviada! Aguardando aprovação.');
+      } catch (e) {
+        if (win) win.close();
+        showToast(e.code === 'P0001' ? e.message : 'Não foi possível enviar. Tente de novo.');
+        delete busyCache[booking.date];
+        booking.step = 3;
+        renderBookingStep();
+      } finally {
+        sending = false;
       }
-      showToast('Solicitação enviada! Aguardando aprovação.');
-      apptTab = 'next';
-      showView('view-client-appointments');
     }
 
     function toggleApptTab(tab) {
@@ -2317,9 +2024,8 @@ ${(() => {
             </div>
             ${(a.status === 'Pendente' || a.status === 'Confirmado') ? `
               <div class="btn-row">
-                <button type="button" class="btn btn-soft btn-sm" onclick="openEditAppointmentModal('${a.id}')">Alterar / Remarcar</button>
                 <button class="btn btn-soft btn-sm" onclick="cancelClientAppt('${esc(a.id)}')">Cancelar</button>
-                <button class="btn btn-primary btn-sm" onclick="rescheduleClientAppt('${esc(a.id)}')">Remarcar</button>
+                <button class="btn btn-primary btn-sm" onclick="openEditAppointmentModal('${esc(a.id)}')">Remarcar</button>
               </div>
             ` : ''}
           </div>
@@ -2337,21 +2043,14 @@ ${(() => {
     }
 
     function cancelClientAppt(id) {
-      const a = state.appointments.find(x => x.id === id);
-      if (!a) return;
-      a.status = 'Cancelado';
-      saveState();
-      showToast('Agendamento cancelado');
-      renderClientAppointments();
-    }
-
-    function rescheduleClientAppt(id) {
-      const a = state.appointments.find(x => x.id === id);
-      if (!a) return;
-      const svc = SERVICES.find(s => s.name === a.service);
-      a.status = 'Cancelado';
-      saveState();
-      startBooking(svc ? svc.id : 'alongamento');
+      openConfirmModal('Cancelar agendamento', 'Deseja cancelar este horário?', 'Cancelar horário', async () => {
+        try {
+          await q(sb.rpc('cancel_booking', { p_id: id }));
+          await reload();
+          renderClientAppointments();
+          showToast('Agendamento cancelado');
+        } catch (e) { showToast('Não foi possível cancelar. Tente de novo.'); }
+      });
     }
 
     function renderClientProfile() {
@@ -2369,13 +2068,17 @@ ${(() => {
       `);
     }
 
-    function saveProfilePrefs() {
-      state.clientName = document.getElementById('pref-name').value.trim();
-      state.clientPhone = document.getElementById('pref-phone').value.trim();
-      saveState();
-      closeModal();
-      renderClientProfile();
-      showToast('Preferências salvas');
+    async function saveProfilePrefs() {
+      const name = document.getElementById('pref-name').value.trim();
+      const phone = document.getElementById('pref-phone').value.trim();
+      try {
+        await q(sb.auth.updateUser({ data: { name, phone } }));
+        state.clientName = name;
+        state.clientPhone = phone;
+        closeModal();
+        renderClientProfile();
+        showToast('Preferências salvas');
+      } catch (e) { showToast('Não foi possível salvar'); }
     }
 
     function contactAphelia() {
@@ -2524,7 +2227,7 @@ ${(() => {
 
     function openNewApptModal(preClientId) {
       const preClient = preClientId ? getClientById(preClientId) : null;
-      const defaultPrice = SERVICES[2].price;
+      const defaultPrice = (SERVICES.find(s => s.id === 'alongamento') || SERVICES[0]).price;
       const defaultDep = Math.round(defaultPrice * Number(state.settings.depositPercent || 0) / 100);
       openModal('Novo agendamento', `
         <label class="field-label">Cliente</label>
@@ -2573,7 +2276,7 @@ ${(() => {
 
       state.appointments.push({
         id: uid('a'), owner: 'pro', clientId: c.id, client: c.name,
-        service: svc.name, date, time, price, depositAmount,
+        service: svc.name, duration: svc.duration, date, time, price, depositAmount,
         depositPaid: false, depositMethod: '', paymentMethod: '', status, notes
       });
       selectedAgendaDate = date;
@@ -2660,7 +2363,9 @@ ${(() => {
       const c = ensureClient(clientName, '');
       a.clientId = c.id;
       a.client = c.name;
-      a.service = document.getElementById('ea-service').value;
+      const newService = document.getElementById('ea-service').value;
+      if (newService !== a.service) a.duration = getServiceDurationMinutes(newService);
+      a.service = newService;
       a.date = document.getElementById('ea-date').value || a.date;
       a.time = document.getElementById('ea-time').value || a.time;
       a.price = Number(document.getElementById('ea-price').value || 0);
@@ -3692,14 +3397,6 @@ ${(() => {
       showToast('Configurações salvas!');
     }
 
-    function askResetDemo() {
-      openConfirmModal('Restaurar exemplos', 'Isso substitui todos os dados salvos neste celular pelos dados iniciais de exemplo (com solicitação pendente, estoque baixo e anamnese). Continuar?', 'Restaurar', () => {
-        state = defaultState();
-        saveState();
-        showView('view-pro-home');
-        showToast('Dados de exemplo restaurados');
-      });
-    }
         /* ================= PROFISSIONAL: SERVIÇOS E VALORES ================= */
     function fmtServiceLabel(price, isFrom) {
       return fmtBRL(price) + (isFrom ? ' +' : '');
@@ -3714,6 +3411,7 @@ ${(() => {
         desc: String((s && s.desc) || '').trim(),
         price,
         isFrom,
+        duration: Number((s && s.duration) || 60),
         priceLabel: fmtServiceLabel(price, isFrom)
       };
     }
@@ -3806,6 +3504,8 @@ ${(() => {
         <input id="sm-desc" class="field" value="${s ? esc(s.desc) : ''}" placeholder="Ex: Reforço e durabilidade">
         <label class="field-label">Valor (R$)</label>
         <input id="sm-price" class="field" type="text" inputmode="decimal" value="${s ? Number(s.price).toFixed(2).replace('.', ',') : ''}" placeholder="Ex: 110 ou 110,00">
+        <label class="field-label">Duração (minutos)</label>
+        <input id="sm-dur" class="field" type="number" min="5" step="5" value="${s ? Number(s.duration || 60) : 60}">
         <label class="check-row"><input id="sm-from" type="checkbox" ${s && s.isFrom ? 'checked' : ''}>Valor "a partir de" (mostrar + ao lado)</label>
         <button class="btn btn-primary" style="margin-top:14px;" onclick="saveServiceItem('${s ? esc(s.id) : ''}')">Salvar procedimento</button>
         ${s ? `<button class="btn btn-danger btn-sm" style="margin-top:8px;" onclick="deleteServiceItem('${esc(s.id)}')">Excluir procedimento</button>` : ''}
@@ -3821,6 +3521,7 @@ ${(() => {
       if (isNaN(price) || price < 0) return showToast('Informe um valor válido');
 
       const cleanPrice = Number(price.toFixed(2));
+      const duration = Math.max(5, Math.round(Number(document.getElementById('sm-dur').value) || 60));
       if (id) {
         const existing = state.services.find(x => x.id === id);
         if (existing) {
@@ -3828,6 +3529,7 @@ ${(() => {
           existing.desc = desc;
           existing.price = cleanPrice;
           existing.isFrom = isFrom;
+          existing.duration = duration;
           existing.priceLabel = fmtServiceLabel(cleanPrice, isFrom);
         }
         showToast('Procedimento atualizado!');
@@ -3838,6 +3540,7 @@ ${(() => {
           desc,
           price: cleanPrice,
           isFrom,
+          duration,
           priceLabel: fmtServiceLabel(cleanPrice, isFrom)
         });
         showToast('Procedimento adicionado!');
@@ -3879,30 +3582,6 @@ ${(() => {
         lines.push(`• *${s.name}* — ${s.priceLabel}${s.desc ? ` (${s.desc})` : ''}`);
       });
       copyTextWithFallback(lines.join('\n'), 'Tabela para WhatsApp', 'Tabela copiada para o WhatsApp!');
-    }
-
-    function copyServicesCode() {
-      const rows = SERVICES.map(s =>
-        `      { id: ${JSON.stringify(s.id)}, name: ${JSON.stringify(s.name)}, desc: ${JSON.stringify(s.desc)}, price: ${Number(s.price)}, priceLabel: ${JSON.stringify(s.priceLabel)} }`
-      );
-      const code = `    const DEFAULT_SERVICES = [\n${rows.join(',\n')}\n    ];`;
-      copyTextWithFallback(code, 'Código para o GitHub', 'Código copiado! Cole sobre DEFAULT_SERVICES no index.html.');
-    }
-
-    function resetDefaultServices() {
-      openConfirmModal('Restaurar valores padrão', 'Isso volta a lista para os 6 procedimentos iniciais do app. Continuar?', 'Restaurar', () => {
-        state.services = DEFAULT_SERVICES.map(normalizeService);
-        SERVICES = state.services;
-        saveState();
-        renderProServices();
-        showToast('Valores padrão restaurados!');
-      });
-    }
-        /* ---- AUTO-LOGIN AO ABRIR O APP ---- */
-    if (state.auth && state.auth.loggedIn) {
-      showView(state.auth.role === 'pro' ? 'view-pro-home' : 'view-client-home');
-    } else {
-      showView('view-welcome');
     }
 
         /* ================= AGENDA: MODO SEMANA / MÊS ================= */
@@ -3977,8 +3656,8 @@ ${(() => {
       appts.forEach(a => {
         if (!a || !a.date) return;
         if (!dayMap[a.date]) dayMap[a.date] = { ok: false, pend: false };
-        if (a.status === 'pending' || a.status === 'pendente') dayMap[a.date].pend = true;
-        else if (a.status !== 'canceled' && a.status !== 'cancelado') dayMap[a.date].ok = true;
+        if (a.status === 'Pendente') dayMap[a.date].pend = true;
+        else if (a.status !== 'Cancelado' && a.status !== 'Recusado') dayMap[a.date].ok = true;
       });
 
       const wds = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
@@ -4138,7 +3817,7 @@ ${(() => {
       }
 
       av.blocks.push({
-        id: 'blk_' + Date.now(),
+        id: uid(),
         date,
         start: allDay ? '00:00' : start,
         end: allDay ? '23:59' : end,
@@ -4215,7 +3894,7 @@ ${(() => {
       const breakStart = av.breakStart ? toMinutes(av.breakStart) : -1;
       const breakEnd = av.breakEnd ? toMinutes(av.breakEnd) : -1;
 
-const takenRanges = (state.appointments || [])
+const takenRanges = !isPro ? [] : (state.appointments || [])
         .filter(a => a && a.date === dateStr && a.status !== 'Cancelado' && a.status !== 'Recusado' && (!ignoreApptId || a.id !== ignoreApptId))
   .map(a => {
           const s = toMinutes(a.time);
@@ -4223,9 +3902,20 @@ const takenRanges = (state.appointments || [])
           return { start: s, end: s + dur };
         });
 
+      // cliente: o banco informa os horários ocupados, sem revelar quem
+      if (!isPro) {
+        if (!busyCache[dateStr]) {
+          loadBusy(dateStr);
+          return { open: false, reason: 'Carregando horários...', slots: [] };
+        }
+        busyCache[dateStr].forEach(b => takenRanges.push({ start: toMinutes(b.start_time), end: toMinutes(b.end_time) }));
+      }
+      const now = new Date();
+
       const slots = [];
       for (let t = startMin; t + durationMin <= endMin; t += step) {
         const slotEnd = t + durationMin;
+        if (!isPro && new Date(y, m - 1, d, 0, t) <= now) continue;
 
         // Não pode atravessar o intervalo
         if (breakStart >= 0 && breakEnd > breakStart && t < breakEnd && slotEnd > breakStart) continue;
@@ -4246,6 +3936,21 @@ const takenRanges = (state.appointments || [])
         reason: slots.length === 0 ? 'Não há horário livre suficiente para a duração deste serviço nesta data.' : '',
         slots
       };
+    }
+
+    const busyLoading = new Set();
+    async function loadBusy(dateStr) {
+      if (busyLoading.has(dateStr)) return;
+      busyLoading.add(dateStr);
+      try {
+        busyCache[dateStr] = await q(sb.rpc('busy_slots', { p_date: dateStr }));
+        if (currentView === 'view-client-book' && booking.step === 3) renderBookingStep();
+        if (document.getElementById('edit-appt-slots')) refreshEditApptSlots();
+      } catch (e) {
+        showToast('Não consegui carregar os horários');
+      } finally {
+        busyLoading.delete(dateStr);
+      }
     }
 
     function renderClientAvailableSlots(dateStr) {
@@ -4279,236 +3984,417 @@ const takenRanges = (state.appointments || [])
 
       /* ================= ALTERAR SOLICITAÇÃO / REMARCAR ================= */
     function openEditAppointmentModal(apptId) {
-      const a = (state.appointments || []).find(x => x.id === apptId);
+      const a = state.appointments.find(x => x.id === apptId);
       if (!a) return showToast('Agendamento não encontrado');
-
-      const svcOptions = SERVICES.map(s => `
-        <option value="${esc(s.id)}" ${s.name === a.service ? 'selected' : ''}>${esc(s.name)} (${esc(s.priceLabel)})</option>
-      `).join('');
-
-      openModal('Alterar solicitação', `
-        <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">
-          Ao alterar procedimento, data ou horário, o horário antigo é liberado automaticamente.
-        </p>
-
+      const options = SERVICES.map(s => `<option value="${esc(s.id)}" ${s.name === a.service ? 'selected' : ''}>${esc(s.name)} (${esc(s.priceLabel)})</option>`).join('');
+      openModal('Remarcar', `
+        <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">O novo horário passa por aprovação do estúdio.</p>
         <label class="field-label">Procedimento</label>
-        <select id="edit-appt-svc" class="field" onchange="refreshEditApptSlots('${a.id}')">${svcOptions}</select>
-
+        <select id="edit-appt-svc" class="field" onchange="refreshEditApptSlots()">${options}</select>
         <label class="field-label">Nova data</label>
-        <input id="edit-appt-date" class="field" type="date" value="${a.date}" onchange="refreshEditApptSlots('${a.id}')">
-
+        <input id="edit-appt-date" class="field" type="date" min="${isoOffset(0)}" value="${a.date}" onchange="refreshEditApptSlots()">
         <label class="field-label">Horários disponíveis</label>
-        <input id="edit-appt-time" type="hidden" value="${a.time}">
+        <input id="edit-appt-time" type="hidden" value="">
         <div id="edit-appt-slots"></div>
-
-        <button type="button" class="btn btn-primary" style="margin-top:14px;" onclick="saveEditedAppointment('${a.id}')">
-          Salvar alterações
-        </button>
+        <button type="button" class="btn btn-primary" style="margin-top:14px;" onclick="saveEditedAppointment('${esc(a.id)}')">Pedir novo horário</button>
       `);
-
-      refreshEditApptSlots(a.id);
+      refreshEditApptSlots();
     }
 
-    function refreshEditApptSlots(apptId) {
-      const svcId = document.getElementById('edit-appt-svc').value;
-      const dateStr = document.getElementById('edit-appt-date').value;
-      const timeInp = document.getElementById('edit-appt-time');
+    function refreshEditApptSlots() {
       const wrap = document.getElementById('edit-appt-slots');
       if (!wrap) return;
-
-      const svc = SERVICES.find(s => s.id === svcId) || SERVICES[0];
-      const dur = getServiceDurationMinutes(svc);
-      const res = getAvailableSlotsForDate(dateStr, dur, apptId);
-
+      const timeInp = document.getElementById('edit-appt-time');
+      const svc = SERVICES.find(s => s.id === document.getElementById('edit-appt-svc').value) || SERVICES[0];
+      const res = getAvailableSlotsForDate(document.getElementById('edit-appt-date').value, svc.duration);
+      if (!res.slots.includes(timeInp.value)) timeInp.value = '';
       if (!res.open) {
         wrap.innerHTML = `<p style="font-size:0.82rem; color:var(--text-muted); padding:8px 0;">${esc(res.reason)}</p>`;
-        timeInp.value = '';
         return;
       }
-
-      if (!res.slots.includes(timeInp.value)) {
-        timeInp.value = res.slots[0] || '';
-      }
-
-      wrap.innerHTML = `
-        <div class="chips-grid" style="margin-top:6px;">
-          ${res.slots.map(t => `
-            <button type="button" class="time-chip ${timeInp.value === t ? 'selected' : ''}" onclick="document.getElementById('edit-appt-time').value='${t}'; this.parentElement.querySelectorAll('button').forEach(b=>b.classList.remove('selected')); this.classList.add('selected');">${t}</button>
-          `).join('')}
-        </div>
-        <p style="font-size:0.75rem; color:var(--text-muted); margin-top:6px;">Duração aprox.: ${dur} min</p>
-      `;
+      wrap.innerHTML = `<div class="chips-grid" style="margin-top:6px;">${res.slots.map(t => `
+        <button type="button" class="time-chip ${timeInp.value === t ? 'selected' : ''}" onclick="document.getElementById('edit-appt-time').value='${t}'; refreshEditApptSlots();">${t}</button>`).join('')}
+      </div>`;
     }
 
-    function saveEditedAppointment(apptId) {
-      const a = (state.appointments || []).find(x => x.id === apptId);
-      if (!a) return;
-
-      const svcId = document.getElementById('edit-appt-svc').value;
+    async function saveEditedAppointment(oldId) {
+      const svc = SERVICES.find(s => s.id === document.getElementById('edit-appt-svc').value);
       const date = document.getElementById('edit-appt-date').value;
       const time = document.getElementById('edit-appt-time').value;
-      const svc = SERVICES.find(s => s.id === svcId);
-
-      if (!date || !time || !svc) {
-        return showToast('Escolha procedimento, data e um horário livre');
+      if (!svc || !date || !time) return showToast('Escolha procedimento, data e um horário livre');
+      if (sending) return;
+      sending = true;
+      try {
+        // pede o novo antes de cancelar o antigo, para não perder o horário
+        await q(sb.rpc('request_booking', { p_service: svc.id, p_date: date, p_time: time }));
+        await q(sb.rpc('cancel_booking', { p_id: oldId }));
+        closeModal();
+        showToast('Pedido de remarcação enviado!');
+      } catch (e) {
+        showToast(e.code === 'P0001' ? e.message : 'Não foi possível remarcar');
+      } finally {
+        sending = false;
+        try { await reload(); renderClientAppointments(); } catch (_) {}
       }
-
-      a.service = svc.name;
-      a.price = svc.price;
-      a.duration = getServiceDurationMinutes(svc);
-      a.date = date;
-      a.time = time;
-      saveState();
-      closeModal();
-      showToast('Solicitação alterada! Horário anterior liberado.');
-
-      if (typeof renderProAgenda === 'function') renderProAgenda();
-      if (typeof renderClientAppointments === 'function') renderClientAppointments();
     }
 
-    /* ================= CONEXÃO COM SUPABASE (NUVEM) ================= */
+    /* ================= BANCO DE DADOS (SUPABASE) ================= */
     const SUPABASE_URL = 'https://gdugnbmmpmcukpmfobah.supabase.co';
-    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdkdWduYm1tcG1jdWtwbWZvYmFoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5NzY1MzQsImV4cCI6MjExMzU1MjUzNH0.5mIIvaj1TQsq_TKy9ygH9saFCZ2J21c_Vdt5nCS9c0s';
+    const SUPABASE_KEY = 'sb_publishable_6QqGBBDXGTpDvgusNeJvew_E6FX5n9t';
     const sb = (window.supabase && window.supabase.createClient)
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
       : null;
 
-    let __sbSyncTimer = null;
+    let session = null;      // usuária logada
+    let isPro = false;       // é a profissional?
+    let synced = null;       // cópia do que está no banco (só profissional)
+    let syncTimer = null;
+    let syncChain = Promise.resolve();
+    let pendingSaves = 0;
+    const busyCache = {};    // horários ocupados (área da cliente)
 
-    async function syncAllToSupabase() {
-      if (!sb) return;
-      try {
-        // 1. Clientes
-        const clientsPayload = (state.clients || []).map(c => ({
-          id: String(c.id),
-          name: c.name || 'Cliente',
-          phone: c.phone || '',
-          email: c.email || '',
-          instagram: c.instagram || '',
-          birthday: c.birthday || '',
-          origin: c.origin || '',
-          points: Number(c.points || 0),
-          notes: c.notes || '',
-          anamnesis: c.anamnesis || {}
-        }));
-        if (clientsPayload.length) {
-          await sb.from('clients').upsert(clientsPayload, { onConflict: 'id' });
-        }
+    // Ordem importa: primeiro quem é referenciado pelos outros
+    const TABLES = ['settings', 'services', 'clients', 'follow_ups', 'appointments', 'blocks', 'inventory', 'transactions'];
+    const hhmm = t => String(t || '').slice(0, 5);
 
-        // 2. Agendamentos
-        const apptsPayload = (state.appointments || []).map(a => ({
-          id: String(a.id),
-          owner: a.owner || 'client',
-          client_id: a.clientId ? String(a.clientId) : null,
-          client: a.client || 'Cliente',
-          service: a.service || '',
-          date: a.date || '',
-          time: a.time || '',
+    async function q(promise) {
+      const { data, error } = await promise;
+      if (error) throw error;
+      return data;
+    }
+
+    // Converte os dados do app para as linhas do banco
+    function rowsOf(s) {
+      const clientIds = new Set(s.clients.map(c => c.id));
+      const apptIds = new Set(s.appointments.map(a => a.id));
+      const av = s.availability;
+      return {
+        settings: [{
+          id: 1, whatsapp: s.settings.whatsapp || '', deposit_percent: Math.round(Number(s.settings.depositPercent || 0)),
+          work_days: av.days, start_time: av.start, end_time: av.end,
+          break_start: av.breakStart || null, break_end: av.breakEnd || null
+        }],
+        services: s.services.map(v => ({
+          id: v.id, name: v.name, description: v.desc || '', price: Number(v.price || 0),
+          is_from: Boolean(v.isFrom), duration: Number(v.duration || 60)
+        })),
+        clients: s.clients.map(c => ({
+          id: c.id, name: c.name, phone: c.phone || '', instagram: c.instagram || '',
+          birthday: c.birthday || null, origin: c.origin || '', points: Math.round(Number(c.points || 0)),
+          notes: c.notes || '', anamnesis: c.anamnesis || {}, follow_up_notes: c.followUpNotes || ''
+        })),
+        follow_ups: s.clients.flatMap(c => (c.followUps || []).map(f => {
+          const { id, date, ...data } = f;
+          return { id, client_id: c.id, date, data };
+        })),
+        appointments: s.appointments.map(a => ({
+          id: a.id, client_id: clientIds.has(a.clientId) ? a.clientId : null, client_name: a.client,
+          service: a.service, date: a.date, time: hhmm(a.time),
           duration: Number(a.duration || getServiceDurationMinutes(a.service)),
-          price: Number(a.price || 0),
-          deposit_amount: Number(a.depositAmount || 0),
-          deposit_paid: Boolean(a.depositPaid),
-          deposit_method: a.depositMethod || '',
-          payment_method: a.paymentMethod || '',
-          status: a.status || 'Pendente',
-          notes: a.notes || ''
-        }));
-        if (apptsPayload.length) {
-          await sb.from('appointments').upsert(apptsPayload, { onConflict: 'id' });
-        }
+          price: Number(a.price || 0), deposit_amount: Number(a.depositAmount || 0),
+          deposit_paid: Boolean(a.depositPaid), deposit_method: a.depositMethod || '',
+          payment_method: a.paymentMethod || '', status: a.status || 'Pendente',
+          notes: a.notes || '', completed_at: a.completedAt || null
+        })),
+        blocks: av.blocks.map(b => ({
+          id: b.id, date: b.date, start_time: b.start, end_time: b.end, reason: b.reason || ''
+        })),
+        inventory: s.inventory.map(i => ({
+          id: i.id, name: i.name, category: i.category || 'Outros', qty: Number(i.qty || 0),
+          min_qty: Number(i.minQty || 0), unit: i.unit || 'un', cost: Number(i.cost || 0), notes: i.notes || ''
+        })),
+        transactions: s.transactions.map(t => ({
+          id: t.id, type: t.type, kind: t.kind || 'manual',
+          appointment_id: apptIds.has(t.apptId) ? t.apptId : null,
+          title: t.title, amount: Number(t.amount || 0), method: t.method || '', date: t.date
+        }))
+      };
+    }
 
-        // 3. Disponibilidade e bloqueios
-        const av = ensureAvailabilityState();
-        await sb.from('availability').upsert({
-          id: 'default',
-          days: av.days,
-          start_time: av.start,
-          end_time: av.end,
-          break_start: av.breakStart || '',
-          break_end: av.breakEnd || '',
-          slot_step: Number(av.slotStep || 30),
-          blocks: av.blocks || [],
-          updated_at: new Date().toISOString()
-        }, { onConflict: 'id' });
-      } catch (err) {
-        console.warn('Supabase sync (envio):', err);
+    function snapshotOf(s) {
+      const rows = rowsOf(s);
+      const snap = {};
+      TABLES.forEach(t => { snap[t] = new Map(rows[t].map(r => [r.id, JSON.stringify(r)])); });
+      return snap;
+    }
+
+    function setServices(list) {
+      state.services = list.map(v => normalizeService({
+        id: v.id, name: v.name, desc: v.description, price: Number(v.price), isFrom: v.is_from, duration: v.duration
+      }));
+      SERVICES = state.services;
+    }
+
+    function setSettings(cfg) {
+      state.settings = { whatsapp: cfg.whatsapp || '', depositPercent: Number(cfg.deposit_percent) };
+      state.availability = {
+        days: cfg.work_days, start: hhmm(cfg.start_time), end: hhmm(cfg.end_time),
+        breakStart: hhmm(cfg.break_start), breakEnd: hhmm(cfg.break_end), slotStep: 30,
+        blocks: state.availability.blocks
+      };
+    }
+
+    async function loadPublic() {
+      const [services, cfg] = await Promise.all([
+        q(sb.from('services').select('*').order('price')),
+        q(sb.from('settings').select('*').eq('id', 1).single())
+      ]);
+      setServices(services);
+      setSettings(cfg);
+    }
+
+    async function fetchAll(table) {
+      const all = [];
+      for (let from = 0; ; from += 1000) {
+        const page = await q(sb.from(table).select('*').order('id').range(from, from + 999));
+        all.push(...page);
+        if (page.length < 1000) return all;
       }
     }
 
-    async function loadFromSupabase() {
-      if (!sb) return;
+    async function loadPro() {
+      const [, clients, follows, appts, blocks, inventory, txs] = await Promise.all([
+        loadPublic(), fetchAll('clients'), fetchAll('follow_ups'), fetchAll('appointments'),
+        fetchAll('blocks'), fetchAll('inventory'), fetchAll('transactions')
+      ]);
+      state.clients = clients.map(c => ({
+        id: c.id, name: c.name, phone: c.phone, instagram: c.instagram, birthday: c.birthday || '',
+        origin: c.origin, points: c.points, notes: c.notes,
+        anamnesis: Object.assign(emptyAnamnesis(), c.anamnesis || {}),
+        followUpNotes: c.follow_up_notes,
+        followUps: follows.filter(f => f.client_id === c.id).map(f => ({ ...f.data, id: f.id, date: f.date }))
+      })).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+      state.appointments = appts.map(a => ({
+        id: a.id, owner: 'pro', clientId: a.client_id || '', client: a.client_name, service: a.service,
+        date: a.date, time: hhmm(a.time), duration: a.duration, price: Number(a.price),
+        depositAmount: Number(a.deposit_amount), depositPaid: a.deposit_paid,
+        depositMethod: a.deposit_method, paymentMethod: a.payment_method, status: a.status,
+        notes: a.notes, completedAt: a.completed_at || ''
+      }));
+      state.availability.blocks = blocks.map(b => ({
+        id: b.id, date: b.date, start: hhmm(b.start_time), end: hhmm(b.end_time), reason: b.reason,
+        allDay: hhmm(b.start_time) === '00:00' && hhmm(b.end_time) === '23:59'
+      })).sort((a, b) => a.date.localeCompare(b.date));
+      state.inventory = inventory.map(i => ({
+        id: i.id, name: i.name, category: i.category, qty: Number(i.qty), minQty: Number(i.min_qty),
+        unit: i.unit, cost: Number(i.cost), notes: i.notes
+      }));
+      state.transactions = txs.map(t => ({
+        id: t.id, type: t.type, kind: t.kind, apptId: t.appointment_id || '', title: t.title,
+        amount: Number(t.amount), method: t.method, date: t.date
+      })).sort((a, b) => b.date.localeCompare(a.date));
+      state.serviceCounts = {};
+      state.appointments.filter(a => a.status === 'Concluído').forEach(a => {
+        state.serviceCounts[a.service] = (state.serviceCounts[a.service] || 0) + 1;
+      });
+      synced = snapshotOf(state);
+    }
+
+    async function loadClient() {
+      const [, profile, bookings] = await Promise.all([
+        loadPublic(), q(sb.rpc('my_profile')), q(sb.rpc('my_bookings'))
+      ]);
+      const meta = session.user.user_metadata || {};
+      const p = (profile && profile[0]) || {};
+      state.clientName = meta.name || p.name || '';
+      state.clientPhone = meta.phone || p.phone || '';
+      state.points = Number(p.points || 0);
+      state.appointments = bookings.map(a => ({
+        id: a.id, owner: 'client', client: state.clientName, service: a.service, date: a.date,
+        time: hhmm(a.time), price: Number(a.price), depositAmount: Number(a.deposit_amount),
+        depositPaid: a.deposit_paid, status: a.status
+      }));
+    }
+
+    async function reload() {
+      if (!sb) throw new Error('Sem conexão');
+      if (!session) await loadPublic();
+      else if (isPro) await loadPro();
+      else await loadClient();
+      Object.keys(busyCache).forEach(k => delete busyCache[k]);
+    }
+
+    // Envia ao banco somente o que mudou
+    async function pushChanges() {
+      if (!isPro || !synced) return;
+      const rows = rowsOf(state);
+      const now = snapshotOf(state);
+      for (const t of TABLES) {
+        const changed = rows[t].filter(r => synced[t].get(r.id) !== now[t].get(r.id));
+        if (changed.length) await q(sb.from(t).upsert(changed));
+      }
+      for (const t of [...TABLES].reverse()) {
+        const gone = [...synced[t].keys()].filter(id => !now[t].has(id));
+        if (gone.length) await q(sb.from(t).delete().in('id', gone));
+      }
+      synced = now;
+    }
+
+    function saveState() {
+      if (!isPro || !synced) return;
+      clearTimeout(syncTimer);
+      pendingSaves = 1;
+      syncTimer = setTimeout(flush, 300);
+    }
+
+    function flush() {
+      clearTimeout(syncTimer);
+      syncChain = syncChain.then(async () => {
+        if (!pendingSaves) return;
+        pendingSaves = 0;
+        try {
+          await pushChanges();
+        } catch (e) {
+          console.warn('Erro ao salvar:', e);
+          try { await reload(); refreshCurrentView(); } catch (_) {}
+          showToast(e.code === '23P01'
+            ? 'Esse horário já está ocupado. Não foi salvo.'
+            : 'Não foi salvo. Confira a internet e tente de novo.');
+        }
+      });
+      return syncChain;
+    }
+
+    // Atualiza quando voltar ao app (sem apagar o que está sendo digitado)
+    async function autoRefresh() {
+      if (!session || document.hidden || pendingSaves) return;
+      const busy = !document.getElementById('modal-overlay').classList.contains('hidden')
+        || ['view-pro-client-detail', 'view-client-book', 'view-login'].includes(currentView)
+        || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+      if (busy) return;
+      try { await syncChain; await reload(); refreshCurrentView(); } catch (e) { console.warn(e); }
+    }
+    document.addEventListener('visibilitychange', autoRefresh);
+    setInterval(autoRefresh, 60000);
+    window.addEventListener('beforeunload', e => { if (pendingSaves) { flush(); e.preventDefault(); e.returnValue = ''; } });
+
+    /* ---- LOGIN ---- */
+    async function startSession(newSession) {
+      session = newSession;
+      isPro = Boolean(await q(sb.rpc('is_pro')));
+      await reload();
+    }
+
+    function authMessage(e) {
+      const m = String((e && e.message) || '');
+      if (/invalid login/i.test(m)) return 'E-mail ou senha incorretos';
+      if (/not confirmed/i.test(m)) return 'Confirme seu e-mail antes de entrar';
+      if (/already registered/i.test(m)) return 'Este e-mail já tem conta. Toque em "Entrar".';
+      if (/password/i.test(m)) return 'Senha fraca: use pelo menos 6 caracteres';
+      if (/rate limit/i.test(m)) return 'Muitas tentativas. Aguarde um pouco.';
+      return 'Não foi possível conectar. Tente de novo.';
+    }
+
+    async function submitLogin() {
+      if (!sb) return showToast('Sem conexão. Recarregue a página.');
+      const pro = pendingRole === 'pro';
+      const email = document.getElementById(pro ? 'login-pro-user' : 'login-cli-email').value.trim().toLowerCase();
+      const password = document.getElementById(pro ? 'login-pro-pass' : 'login-cli-pass').value;
+      if (!email.includes('@')) return showToast('Informe um e-mail válido');
+      if (password.length < 6) return showToast('A senha deve ter pelo menos 6 caracteres');
+
+      const btn = document.getElementById('login-submit-btn');
+      btn.disabled = true;
       try {
-        const [clRes, apRes, avRes] = await Promise.all([
-          sb.from('clients').select('*'),
-          sb.from('appointments').select('*'),
-          sb.from('availability').select('*').eq('id', 'default').maybeSingle()
-        ]);
-
-        if (clRes.data && clRes.data.length) {
-          state.clients = clRes.data.map(c => ({
-            id: c.id,
-            name: c.name,
-            phone: c.phone || '',
-            email: c.email || '',
-            instagram: c.instagram || '',
-            birthday: c.birthday || '',
-            origin: c.origin || '',
-            points: Number(c.points || 0),
-            notes: c.notes || '',
-            anamnesis: c.anamnesis || emptyAnamnesis()
+        let data;
+        if (!pro && clientAuthMode === 'register') {
+          const name = document.getElementById('login-cli-name').value.trim();
+          const phone = document.getElementById('login-cli-phone').value.trim();
+          if (!name) return showToast('Informe seu nome completo');
+          if (cleanPhone(phone).length < 10) return showToast('WhatsApp obrigatório (com DDD)');
+          data = await q(sb.auth.signUp({
+            email, password,
+            options: { data: { name, phone }, emailRedirectTo: location.origin + location.pathname }
           }));
+          if (!data.session) {
+            setClientAuthMode('login');
+            return showToast('Enviamos um e-mail para confirmar sua conta');
+          }
+        } else {
+          data = await q(sb.auth.signInWithPassword({ email, password }));
         }
-
-        if (apRes.data && apRes.data.length) {
-          state.appointments = apRes.data.map(a => ({
-            id: a.id,
-            owner: a.owner || 'client',
-            clientId: a.client_id || '',
-            client: a.client,
-            service: a.service,
-            date: a.date,
-            time: a.time,
-            duration: Number(a.duration || 60),
-            price: Number(a.price || 0),
-            depositAmount: Number(a.deposit_amount || 0),
-            depositPaid: Boolean(a.deposit_paid),
-            depositMethod: a.deposit_method || '',
-            paymentMethod: a.payment_method || '',
-            status: a.status || 'Pendente',
-            notes: a.notes || ''
-          }));
+        await startSession(data.session);
+        if (pro && !isPro) {
+          await logout();
+          return showToast('Este acesso não é de profissional');
         }
-
-        if (avRes.data) {
-          state.availability = {
-            days: Array.isArray(avRes.data.days) ? avRes.data.days : [2, 3, 4, 5, 6],
-            start: avRes.data.start_time || '09:00',
-            end: avRes.data.end_time || '19:00',
-            breakStart: avRes.data.break_start || '12:00',
-            breakEnd: avRes.data.break_end || '13:00',
-            slotStep: Number(avRes.data.slot_step || 30),
-            blocks: Array.isArray(avRes.data.blocks) ? avRes.data.blocks : []
-          };
-        }
-
-        localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(state));
-        if (typeof refreshCurrentView === 'function') refreshCurrentView();
-      } catch (err) {
-        console.warn('Supabase sync (leitura):', err);
+        showView(isPro ? 'view-pro-home' : 'view-client-home');
+        showToast(isPro ? 'Bem-vinda de volta, Ingrid!' : `Bem-vinda, ${state.clientName || 'querida'}!`);
+      } catch (e) {
+        console.warn(e);
+        showToast(authMessage(e));
+      } finally {
+        btn.disabled = false;
       }
     }
 
-    // Intercepta saveState() para salvar local E na nuvem automaticamente
-    const _origSaveState = saveState;
-    saveState = function() {
-      _origSaveState();
-      clearTimeout(__sbSyncTimer);
-      __sbSyncTimer = setTimeout(syncAllToSupabase, 600);
-    };
+    async function logout() {
+      await flush();
+      try { await sb.auth.signOut(); } catch (e) {}
+      session = null; isPro = false; synced = null;
+      const { services, settings, availability } = state;
+      state = Object.assign(emptyState(), { services, settings, availability });
+      state.availability.blocks = [];
+      showView('view-welcome');
+    }
 
-    // Carrega dados da nuvem ao abrir o app
-    setTimeout(loadFromSupabase, 400);
-    
+    function openForgotPassModal() {
+      const current = document.getElementById(pendingRole === 'pro' ? 'login-pro-user' : 'login-cli-email').value.trim();
+      openModal('Esqueci minha senha', `
+        <label class="field-label">Seu e-mail cadastrado</label>
+        <input id="fp-email" class="field" type="email" value="${esc(current)}">
+        <button class="btn btn-primary" style="margin-top:14px;" onclick="sendReset()">Enviar link por e-mail</button>
+        ${cleanPhone(state.settings.whatsapp) ? '<button class="btn btn-wa btn-sm" style="margin-top:8px;" onclick="contactAphelia()">Pedir ajuda no WhatsApp</button>' : ''}
+      `);
+    }
+
+    async function sendReset() {
+      const email = document.getElementById('fp-email').value.trim();
+      if (!email.includes('@')) return showToast('Informe um e-mail válido');
+      try {
+        await q(sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }));
+        closeModal();
+        showToast('Se houver conta, o link chegará no e-mail');
+      } catch (e) { showToast(authMessage(e)); }
+    }
+
+    function openNewPasswordModal() {
+      openModal('Criar nova senha', `
+        <label class="field-label">Nova senha</label>
+        <input id="np-pass" class="field" type="password" placeholder="Mínimo 6 caracteres">
+        <button class="btn btn-primary" style="margin-top:14px;" onclick="saveNewPassword()">Salvar</button>
+      `);
+    }
+
+    async function saveNewPassword() {
+      try {
+        await q(sb.auth.updateUser({ password: document.getElementById('np-pass').value }));
+        closeModal();
+        showToast('Senha alterada!');
+      } catch (e) { showToast(authMessage(e)); }
+    }
+
+    async function boot() {
+      showView('view-welcome');
+      if (!sb) return showToast('Sem conexão. Recarregue a página.');
+      sb.auth.onAuthStateChange(event => {
+        if (event === 'PASSWORD_RECOVERY') setTimeout(openNewPasswordModal, 0);
+      });
+      try {
+        const { data } = await sb.auth.getSession();
+        if (data.session) {
+          await startSession(data.session);
+          if (currentView === 'view-welcome') showView(isPro ? 'view-pro-home' : 'view-client-home');
+        } else {
+          await loadPublic();
+        }
+      } catch (e) {
+        console.warn(e);
+        showToast('Não consegui carregar os dados. Confira a internet.');
+      }
+    }
+    boot();
+
   </script>
  </body>
 </html>
