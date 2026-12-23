@@ -15,6 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg-deep: #1d0409;
@@ -4364,6 +4365,150 @@ const takenRanges = (state.appointments || [])
       if (typeof renderProAgenda === 'function') renderProAgenda();
       if (typeof renderClientAppointments === 'function') renderClientAppointments();
     }
+
+    /* ================= CONEXÃO COM SUPABASE (NUVEM) ================= */
+    const SUPABASE_URL = 'https://gdugnbmmpmcukpmfobah.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_6QqGBBDXGTpDvgusNeJvew_E6FX5n9t';
+    const sb = (window.supabase && window.supabase.createClient)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+      : null;
+
+    let __sbSyncTimer = null;
+
+    async function syncAllToSupabase() {
+      if (!sb) return;
+      try {
+        // 1. Clientes
+        const clientsPayload = (state.clients || []).map(c => ({
+          id: String(c.id),
+          name: c.name || 'Cliente',
+          phone: c.phone || '',
+          email: c.email || '',
+          instagram: c.instagram || '',
+          birthday: c.birthday || '',
+          origin: c.origin || '',
+          points: Number(c.points || 0),
+          notes: c.notes || '',
+          anamnesis: c.anamnesis || {}
+        }));
+        if (clientsPayload.length) {
+          await sb.from('clients').upsert(clientsPayload, { onConflict: 'id' });
+        }
+
+        // 2. Agendamentos
+        const apptsPayload = (state.appointments || []).map(a => ({
+          id: String(a.id),
+          owner: a.owner || 'client',
+          client_id: a.clientId ? String(a.clientId) : null,
+          client: a.client || 'Cliente',
+          service: a.service || '',
+          date: a.date || '',
+          time: a.time || '',
+          duration: Number(a.duration || getServiceDurationMinutes(a.service)),
+          price: Number(a.price || 0),
+          deposit_amount: Number(a.depositAmount || 0),
+          deposit_paid: Boolean(a.depositPaid),
+          deposit_method: a.depositMethod || '',
+          payment_method: a.paymentMethod || '',
+          status: a.status || 'Pendente',
+          notes: a.notes || ''
+        }));
+        if (apptsPayload.length) {
+          await sb.from('appointments').upsert(apptsPayload, { onConflict: 'id' });
+        }
+
+        // 3. Disponibilidade e bloqueios
+        const av = ensureAvailabilityState();
+        await sb.from('availability').upsert({
+          id: 'default',
+          days: av.days,
+          start_time: av.start,
+          end_time: av.end,
+          break_start: av.breakStart || '',
+          break_end: av.breakEnd || '',
+          slot_step: Number(av.slotStep || 30),
+          blocks: av.blocks || [],
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'id' });
+      } catch (err) {
+        console.warn('Supabase sync (envio):', err);
+      }
+    }
+
+    async function loadFromSupabase() {
+      if (!sb) return;
+      try {
+        const [clRes, apRes, avRes] = await Promise.all([
+          sb.from('clients').select('*'),
+          sb.from('appointments').select('*'),
+          sb.from('availability').select('*').eq('id', 'default').maybeSingle()
+        ]);
+
+        if (clRes.data && clRes.data.length) {
+          state.clients = clRes.data.map(c => ({
+            id: c.id,
+            name: c.name,
+            phone: c.phone || '',
+            email: c.email || '',
+            instagram: c.instagram || '',
+            birthday: c.birthday || '',
+            origin: c.origin || '',
+            points: Number(c.points || 0),
+            notes: c.notes || '',
+            anamnesis: c.anamnesis || emptyAnamnesis()
+          }));
+        }
+
+        if (apRes.data && apRes.data.length) {
+          state.appointments = apRes.data.map(a => ({
+            id: a.id,
+            owner: a.owner || 'client',
+            clientId: a.client_id || '',
+            client: a.client,
+            service: a.service,
+            date: a.date,
+            time: a.time,
+            duration: Number(a.duration || 60),
+            price: Number(a.price || 0),
+            depositAmount: Number(a.deposit_amount || 0),
+            depositPaid: Boolean(a.deposit_paid),
+            depositMethod: a.deposit_method || '',
+            paymentMethod: a.payment_method || '',
+            status: a.status || 'Pendente',
+            notes: a.notes || ''
+          }));
+        }
+
+        if (avRes.data) {
+          state.availability = {
+            days: Array.isArray(avRes.data.days) ? avRes.data.days : [2, 3, 4, 5, 6],
+            start: avRes.data.start_time || '09:00',
+            end: avRes.data.end_time || '19:00',
+            breakStart: avRes.data.break_start || '12:00',
+            breakEnd: avRes.data.break_end || '13:00',
+            slotStep: Number(avRes.data.slot_step || 30),
+            blocks: Array.isArray(avRes.data.blocks) ? avRes.data.blocks : []
+          };
+        }
+
+        localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(state));
+        if (typeof refreshCurrentView === 'function') refreshCurrentView();
+      } catch (err) {
+        console.warn('Supabase sync (leitura):', err);
+      }
+    }
+
+    // Intercepta saveState() para salvar local E na nuvem automaticamente
+    const _origSaveState = saveState;
+    saveState = function() {
+      _origSaveState();
+      clearTimeout(__sbSyncTimer);
+      __sbSyncTimer = setTimeout(syncAllToSupabase, 600);
+    };
+
+    // Carrega dados da nuvem ao abrir o app
+    setTimeout(loadFromSupabase, 400);
+    
   </script>
  </body>
 </html>
