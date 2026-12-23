@@ -1382,6 +1382,11 @@
       </div>
 
       <div class="glass-card">
+        <strong style="display:block; font-size:0.9rem; margin-bottom:8px;">Custo e ganho por procedimento</strong>
+        <div id="fin-costs"></div>
+      </div>
+
+      <div class="glass-card">
         <strong style="display:block; font-size:0.9rem; margin-bottom:10px;">Serviços mais realizados</strong>
         <div id="fin-top-services"></div>
       </div>
@@ -1661,7 +1666,7 @@
       return {
         settings: { whatsapp: '', depositPercent: 30 },
         clientName: '', clientPhone: '', points: 0,
-        clients: [], appointments: [], inventory: [], transactions: [], serviceCounts: {},
+        clients: [], appointments: [], inventory: [], transactions: [], serviceCounts: {}, recipes: {},
         services: DEFAULT_SERVICES.map(s => ({ ...s })),
         availability: { days: [2, 3, 4, 5, 6], start: '09:00', end: '19:00', breakStart: '12:00', breakEnd: '13:00', slotStep: 30, blocks: [] }
       };
@@ -2363,6 +2368,9 @@ ${(() => {
     function saveApptEdit(id) {
       const a = state.appointments.find(x => x.id === id);
       if (!a) return;
+      const wanted = document.getElementById('ea-status').value;
+      const finishing = wanted === 'Concluído' && a.status !== 'Concluído';
+      if (a.status === 'Concluído' && wanted !== 'Concluído') undoCompletion(a);
       const clientName = document.getElementById('ea-client').value.trim() || a.client;
       const c = ensureClient(clientName, '');
       a.clientId = c.id;
@@ -2374,11 +2382,12 @@ ${(() => {
       a.time = document.getElementById('ea-time').value || a.time;
       a.price = Number(document.getElementById('ea-price').value || 0);
       a.depositAmount = Number(document.getElementById('ea-deposit').value || 0);
-      a.status = document.getElementById('ea-status').value;
+      if (!finishing) a.status = wanted;
       a.notes = document.getElementById('ea-notes').value.trim();
       saveState();
       closeModal();
       refreshCurrentView();
+      if (finishing) return openCompleteModal(a.id);
       showToast('Agendamento atualizado');
     }
 
@@ -2478,6 +2487,7 @@ ${(() => {
           Total do serviço: <strong>${fmtBRL(a.price)}</strong><br>
           Sinal já pago: <strong>${fmtBRL(getApptDepositPaid(a))}</strong>
         </div>
+        ${materialsFields(a)}
         <label class="field-label">Restante recebido agora (R$)</label>
         <input id="cmp-amount" class="field" type="number" step="0.01" value="${remaining}">
         <label class="field-label">Forma de pagamento</label>
@@ -2491,8 +2501,9 @@ ${(() => {
 
     function completeAppt(id) {
       const a = state.appointments.find(x => x.id === id);
-      if (!a) return;
+      if (!a || a.status === 'Concluído') return;
       const rem = Number(document.getElementById('cmp-amount').value || 0);
+      consumeMaterials(a);
       const method = document.getElementById('cmp-method').value;
       const toFin = document.getElementById('cmp-fin').checked;
       const addPts = document.getElementById('cmp-pts').checked;
@@ -2876,7 +2887,7 @@ ${(() => {
             <button class="row-btn" onclick="openApptModal('${esc(a.id)}')">
               <div class="row-main">
                 <strong>${fmtDateSlash(a.date)} às ${esc(a.time)} — ${esc(a.service)}</strong>
-                <span>${fmtBRL(a.price)}${a.paymentMethod ? ` • Pago via ${esc(a.paymentMethod)}` : ''}</span>
+                <span>${fmtBRL(a.price)}${a.paymentMethod ? ` • Pago via ${esc(a.paymentMethod)}` : ''}${a.materialCost ? ` • Material: ${fmtBRL(a.materialCost)}` : ''}</span>
                 <div class="badge-row">${statusBadge(a.status)} ${depositBadge(a)}</div>
               </div>
               <span class="item-arrow">›</span>
@@ -3079,6 +3090,93 @@ ${(() => {
       window.open(`https://wa.me/${phone}?text=${encodeURIComponent(`Olá, ${c.name}! Tudo bem? Aqui é do Aphelia Studio ♡`)}`, '_blank');
     }
 
+    /* ================= FICHA TÉCNICA E CONSUMO ================= */
+    const fmtQty = n => Number(n || 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+    const round4 = n => Math.round(n * 10000) / 10000;
+    const measureOf = i => i.measure || i.unit || 'un';
+    const costOf = (item, used) => Number(item.cost || 0) * used / Number(item.packSize || 1);
+
+    function recipeItems(serviceId) {
+      return (state.recipes[serviceId] || [])
+        .map(r => ({ item: state.inventory.find(i => i.id === r.item), qty: Number(r.qty) }))
+        .filter(r => r.item);
+    }
+    function recipeCost(serviceId) {
+      return recipeItems(serviceId).reduce((sum, r) => sum + costOf(r.item, r.qty), 0);
+    }
+
+    function openRecipeModal(serviceId) {
+      const svc = SERVICES.find(s => s.id === serviceId);
+      if (!svc) return;
+      if (!state.inventory.length) return openInfoModal('Ficha técnica', 'Primeiro cadastre os materiais no Estoque.');
+      const current = state.recipes[serviceId] || [];
+      openModal(`Ficha técnica: ${svc.name}`, `
+        <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:8px;">Quanto de cada material você usa em <strong>um</strong> atendimento? Deixe em branco o que não usa.</p>
+        ${state.inventory.map(i => {
+          const r = current.find(x => x.item === i.id);
+          return `<label class="field-label">${esc(i.name)} (${esc(measureOf(i))})</label>
+            <input class="field" type="number" step="any" min="0" data-recipe="${esc(i.id)}" value="${r ? Number(r.qty) : ''}">`;
+        }).join('')}
+        <button class="btn btn-primary" style="margin-top:14px;" onclick="saveRecipe('${esc(serviceId)}')">Salvar ficha técnica</button>
+      `);
+    }
+
+    function saveRecipe(serviceId) {
+      state.recipes[serviceId] = Array.from(document.querySelectorAll('[data-recipe]'))
+        .map(el => ({ item: el.dataset.recipe, qty: Number(el.value) }))
+        .filter(r => r.qty > 0);
+      saveState();
+      closeModal();
+      renderProServices();
+      showToast('Ficha técnica salva!');
+    }
+
+    function materialsFields(a) {
+      const svc = SERVICES.find(s => s.name === a.service);
+      const list = svc ? recipeItems(svc.id) : [];
+      if (!list.length) return '<div class="summary-box">Este serviço não tem ficha técnica, então o estoque não muda. Cadastre em <strong>Serviços e valores</strong>.</div>';
+      return `<strong style="font-size:0.84rem; color:var(--burgundy);">Materiais usados (ajuste se precisar)</strong>` + list.map(r => `
+        <label class="field-label">${esc(r.item.name)} (${esc(measureOf(r.item))})</label>
+        <input class="field" type="number" step="any" min="0" data-used="${esc(r.item.id)}" value="${r.qty}">`).join('');
+    }
+
+    function consumeMaterials(a) {
+      a.materialsUsed = [];
+      document.querySelectorAll('[data-used]').forEach(el => {
+        const item = state.inventory.find(i => i.id === el.dataset.used);
+        const used = Number(el.value);
+        if (!item || !(used > 0)) return;
+        const before = Number(item.qty || 0);
+        item.qty = round4(Math.max(0, before - used / Number(item.packSize || 1)));
+        a.materialsUsed.push({ id: item.id, name: item.name, qty: used, measure: measureOf(item), units: round4(before - item.qty), cost: costOf(item, used) });
+      });
+      a.materialCost = Math.round(a.materialsUsed.reduce((s, m) => s + m.cost, 0) * 100) / 100;
+    }
+
+    // concluído por engano: devolve o material e tira a receita do restante
+    function undoCompletion(a) {
+      (a.materialsUsed || []).forEach(m => {
+        const item = state.inventory.find(i => i.id === m.id);
+        if (item) item.qty = round4(Number(item.qty || 0) + Number(m.units || 0));
+      });
+      a.materialsUsed = [];
+      a.materialCost = 0;
+      a.completedAt = '';
+      a.paymentMethod = '';
+      state.transactions = state.transactions.filter(t => !(t.apptId === a.id && t.kind === 'completion'));
+      if (state.serviceCounts[a.service] > 0) state.serviceCounts[a.service] -= 1;
+    }
+
+    function renderServiceCosts() {
+      document.getElementById('fin-costs').innerHTML = SERVICES.filter(s => recipeItems(s.id).length).map(s => {
+        const cost = recipeCost(s.id);
+        return `<div class="tx-row">
+          <div style="flex:1;"><strong>${esc(s.name)}</strong><br><span style="font-size:0.72rem; color:var(--text-muted);">Preço ${fmtBRL(s.price)} · material ${fmtBRL(cost)}</span></div>
+          <strong style="color:var(--success-text);">sobra ${fmtBRL(s.price - cost)}</strong>
+        </div>`;
+      }).join('') || '<div class="empty-msg">Preencha a ficha técnica dos serviços para ver os custos.</div>';
+    }
+
     /* ================= PROFISSIONAL: ESTOQUE ================= */
     function renderProInventory() {
       const lowItems = state.inventory.filter(isLowStock);
@@ -3116,7 +3214,7 @@ ${(() => {
             <div class="inv-controls">
               <div class="qty-box">
                 <button class="qty-btn" onclick="adjustStock('${esc(i.id)}', -1)">−</button>
-                <div class="qty-val">${Number(i.qty)} ${esc(i.unit || 'un')}</div>
+                <div class="qty-val">${fmtQty(i.qty)} ${esc(i.unit || 'un')}</div>
                 <button class="qty-btn" onclick="adjustStock('${esc(i.id)}', 1)">+</button>
               </div>
               <div style="text-align:right; font-size:0.74rem; color:var(--text-muted);">
@@ -3152,6 +3250,11 @@ ${(() => {
           <div><label class="field-label">Unidade</label><input id="inv-unit" class="field" value="${item ? esc(item.unit) : 'un'}" placeholder="un, pote, rolo"></div>
           <div><label class="field-label">Custo unit. (R$)</label><input id="inv-cost" class="field" type="number" step="0.01" value="${item ? Number(item.cost) : 0}"></div>
         </div>
+        <div class="form-row">
+          <div><label class="field-label">Quanto vem em 1 unidade?</label><input id="inv-pack" class="field" type="number" step="any" min="0" value="${item ? Number(item.packSize || 1) : 1}"></div>
+          <div><label class="field-label">Medida</label><input id="inv-measure" class="field" value="${item ? esc(item.measure || '') : ''}" placeholder="g, ml, un"></div>
+        </div>
+        <p style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">Ex: pote com 30 g → 30 e g. Caixa com 100 lixas → 100 e un.</p>
         <label class="field-label">Observações / fornecedor</label>
         <input id="inv-notes" class="field" value="${item ? esc(item.notes || '') : ''}">
         ${!item ? '<label class="check-row"><input id="inv-to-fin" type="checkbox">Lançar compra inicial como despesa no Financeiro</label>' : ''}
@@ -3173,7 +3276,9 @@ ${(() => {
         minQty: Math.max(0, Number(document.getElementById('inv-min').value || 0)),
         unit: document.getElementById('inv-unit').value.trim() || 'un',
         cost: Number(document.getElementById('inv-cost').value || 0),
-        notes: document.getElementById('inv-notes').value.trim()
+        notes: document.getElementById('inv-notes').value.trim(),
+        packSize: Number(document.getElementById('inv-pack').value) > 0 ? Number(document.getElementById('inv-pack').value) : 1,
+        measure: document.getElementById('inv-measure').value.trim()
       };
       if (id) {
         const existing = state.inventory.find(x => x.id === id);
@@ -3200,7 +3305,7 @@ ${(() => {
       const item = state.inventory.find(x => x.id === id);
       if (!item) return;
       openModal('Repor estoque', `
-        <div class="summary-box"><strong>${esc(item.name)}</strong><br>Atual: ${item.qty} ${esc(item.unit)}</div>
+        <div class="summary-box"><strong>${esc(item.name)}</strong><br>Atual: ${fmtQty(item.qty)} ${esc(item.unit)}</div>
         <div class="form-row">
           <div><label class="field-label">Qtd comprada</label><input id="rs-qty" class="field" type="number" value="1"></div>
           <div><label class="field-label">Valor total pago (R$)</label><input id="rs-val" class="field" type="number" step="0.01" value="${Number(item.cost || 0)}"></div>
@@ -3307,6 +3412,7 @@ ${(() => {
       profEl.style.color = profit >= 0 ? 'var(--success-text)' : 'var(--danger-text)';
 
       renderFinanceChart();
+      renderServiceCosts();
 
       const entries = Object.entries(state.serviceCounts);
       const total = entries.reduce((s, [, c]) => s + c, 0) || 1;
@@ -3473,6 +3579,7 @@ ${(() => {
               </div>
               <button class="btn btn-soft btn-sm" style="width:auto;" onclick="openServiceModal('${esc(s.id)}')">Editar</button>
             </div>
+            <button class="btn btn-soft btn-sm" style="margin-top:8px;" onclick="openRecipeModal('${esc(s.id)}')">Ficha técnica${(state.recipes[s.id] || []).length ? ` · custo ${fmtBRL(recipeCost(s.id))}` : ' (vazia)'}</button>
             <div class="inv-controls">
               <div style="display:flex; align-items:center; gap:6px; flex:1;">
                 <span style="font-size:0.84rem; font-weight:700; color:var(--burgundy);">R$</span>
@@ -4058,7 +4165,7 @@ const takenRanges = !isPro ? [] : (state.appointments || [])
     const busyCache = {};    // horários ocupados (área da cliente)
 
     // Ordem importa: primeiro quem é referenciado pelos outros
-    const TABLES = ['settings', 'services', 'clients', 'follow_ups', 'appointments', 'blocks', 'inventory', 'transactions'];
+    const TABLES = ['settings', 'services', 'clients', 'follow_ups', 'appointments', 'blocks', 'inventory', 'recipes', 'transactions'];
     const hhmm = t => String(t || '').slice(0, 5);
 
     async function q(promise) {
@@ -4098,15 +4205,18 @@ const takenRanges = !isPro ? [] : (state.appointments || [])
           price: Number(a.price || 0), deposit_amount: Number(a.depositAmount || 0),
           deposit_paid: Boolean(a.depositPaid), deposit_method: a.depositMethod || '',
           payment_method: a.paymentMethod || '', status: a.status || 'Pendente',
-          notes: a.notes || '', completed_at: a.completedAt || null
+          notes: a.notes || '', completed_at: a.completedAt || null,
+          materials_used: a.materialsUsed || [], material_cost: Number(a.materialCost || 0)
         })),
         blocks: av.blocks.map(b => ({
           id: b.id, date: b.date, start_time: b.start, end_time: b.end, reason: b.reason || ''
         })),
         inventory: s.inventory.map(i => ({
           id: i.id, name: i.name, category: i.category || 'Outros', qty: Number(i.qty || 0),
-          min_qty: Number(i.minQty || 0), unit: i.unit || 'un', cost: Number(i.cost || 0), notes: i.notes || ''
+          min_qty: Number(i.minQty || 0), unit: i.unit || 'un', cost: Number(i.cost || 0), notes: i.notes || '',
+          pack_size: Number(i.packSize || 1), measure: i.measure || ''
         })),
+        recipes: s.services.filter(v => (s.recipes[v.id] || []).length).map(v => ({ id: v.id, items: s.recipes[v.id] })),
         transactions: s.transactions.map(t => ({
           id: t.id, type: t.type, kind: t.kind || 'manual',
           appointment_id: apptIds.has(t.apptId) ? t.apptId : null,
@@ -4161,6 +4271,8 @@ const takenRanges = !isPro ? [] : (state.appointments || [])
         loadPublic(), fetchAll('clients'), fetchAll('follow_ups'), fetchAll('appointments'),
         fetchAll('blocks'), fetchAll('inventory'), fetchAll('transactions')
       ]);
+      const recipes = await fetchAll('recipes');
+      state.recipes = Object.fromEntries(recipes.map(r => [r.id, r.items]));
       state.clients = clients.map(c => ({
         id: c.id, name: c.name, phone: c.phone, instagram: c.instagram, birthday: c.birthday || '',
         origin: c.origin, points: c.points, notes: c.notes,
@@ -4173,7 +4285,8 @@ const takenRanges = !isPro ? [] : (state.appointments || [])
         date: a.date, time: hhmm(a.time), duration: a.duration, price: Number(a.price),
         depositAmount: Number(a.deposit_amount), depositPaid: a.deposit_paid,
         depositMethod: a.deposit_method, paymentMethod: a.payment_method, status: a.status,
-        notes: a.notes, completedAt: a.completed_at || ''
+        notes: a.notes, completedAt: a.completed_at || '',
+        materialsUsed: a.materials_used || [], materialCost: Number(a.material_cost || 0)
       }));
       state.availability.blocks = blocks.map(b => ({
         id: b.id, date: b.date, start: hhmm(b.start_time), end: hhmm(b.end_time), reason: b.reason,
@@ -4181,7 +4294,8 @@ const takenRanges = !isPro ? [] : (state.appointments || [])
       })).sort((a, b) => a.date.localeCompare(b.date));
       state.inventory = inventory.map(i => ({
         id: i.id, name: i.name, category: i.category, qty: Number(i.qty), minQty: Number(i.min_qty),
-        unit: i.unit, cost: Number(i.cost), notes: i.notes
+        unit: i.unit, cost: Number(i.cost), notes: i.notes,
+        packSize: Number(i.pack_size || 1), measure: i.measure || ''
       }));
       state.transactions = txs.map(t => ({
         id: t.id, type: t.type, kind: t.kind, apptId: t.appointment_id || '', title: t.title,
